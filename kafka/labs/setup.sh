@@ -47,9 +47,14 @@ command -v docker >/dev/null || fail "Docker isn't installed." "Install Docker D
 if ! docker info >/dev/null 2>&1; then
   say "Waiting for Docker to start…"
   for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
-  # In a Codespace, the Docker-in-Docker startup script sometimes gives up too early; start the daemon ourselves.
+  # In a Codespace, Docker-in-Docker can pick legacy iptables on hosts whose kernel lacks its nat table, and dockerd
+  # then never starts. Switch to iptables-nft and start the daemon ourselves.
   if ! docker info >/dev/null 2>&1 && [ "$SYSTEM" = 1 ] && command -v dockerd >/dev/null && ! pgrep -x dockerd >/dev/null; then
     say "Starting Docker inside the Codespace…"
+    if [ -x /usr/sbin/iptables-nft ]; then
+      sudo update-alternatives --set iptables /usr/sbin/iptables-nft >/dev/null
+      sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-nft >/dev/null
+    fi
     sudo sh -c 'dockerd >/tmp/kitchen-dockerd.log 2>&1 &'
     for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; sleep 2; done
     docker info >/dev/null 2>&1 || tail -n 20 /tmp/kitchen-dockerd.log
