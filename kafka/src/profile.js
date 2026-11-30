@@ -36,7 +36,7 @@ function renderPanel() {
 }
 
 // Night palette, so the card looks the same whatever theme the visitor uses.
-const C = { bg: "#0B1220", panel: "#121B2E", line: "#22304A", text: "#EAF0F7", mute: "#93A3B8", hi: "#FF8A57", ok: "#5EE0B0" };
+const C = { bg: "#070B12", panel: "#0E1520", line: "#1C2736", text: "#E6EDF3", mute: "#8B98A9", hi: "#22D3EE", ok: "#A3E635" };
 
 async function drawCard(canvas) {
   await document.fonts.ready;
@@ -45,8 +45,9 @@ async function drawCard(canvas) {
   const H = canvas.height;
   c.fillStyle = C.bg;
   c.fillRect(0, 0, W, H);
-  c.fillStyle = "rgba(255,255,255,0.05)";
-  for (let x = 12; x < W; x += 14) for (let y = 12; y < H; y += 14) c.fillRect(x, y, 2, 2);
+  c.fillStyle = "rgba(34,211,238,0.06)";
+  for (let x = 0; x < W; x += 24) c.fillRect(x, 0, 1, H);
+  for (let y = 0; y < H; y += 24) c.fillRect(0, y, W, 1);
 
   c.fillStyle = C.hi;
   c.beginPath();
@@ -91,7 +92,7 @@ async function drawCard(canvas) {
     BADGES.map((b) => {
       const got = progress.badges.includes(b.id);
       const img = new Image();
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(b.icon.replace("currentColor", got ? C.hi : "#3A4D6E").replace('width="20" height="20"', 'width="52" height="52" xmlns="http://www.w3.org/2000/svg"'));
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(b.icon.replace("currentColor", got ? C.hi : "#34445A").replace('width="20" height="20"', 'width="52" height="52" xmlns="http://www.w3.org/2000/svg"'));
       return img.decode().then(() => img, () => null);
     }),
   );
@@ -100,7 +101,7 @@ async function drawCard(canvas) {
     const got = progress.badges.includes(b.id);
     c.beginPath();
     c.arc(x + 28, 420, 28, 0, 7);
-    c.fillStyle = got ? "rgba(255,138,87,0.14)" : C.panel;
+    c.fillStyle = got ? "rgba(34,211,238,0.14)" : C.panel;
     c.fill();
     c.lineWidth = 2;
     c.strokeStyle = got ? C.hi : C.line;
