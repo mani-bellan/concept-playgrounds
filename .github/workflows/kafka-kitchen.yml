@@ -1,0 +1,29 @@
+name: Kafka Kitchen
+on:
+  push:
+    paths: ["kafka/**", ".github/workflows/kafka-kitchen.yml"]
+  pull_request:
+    paths: ["kafka/**", ".github/workflows/kafka-kitchen.yml"]
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test kafka/tests/
+
+  labs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kafka/labs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: docker compose up -d --wait
+      - name: Every lab solution passes against a real broker
+        run: for n in 0 1 2 3 4; do python check.py $n --solution; done

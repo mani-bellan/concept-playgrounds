@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kafka Kitchen · Learn Kafka by running a food-delivery app</title>
+  <meta name="description" content="A free, hands-on Kafka primer for data engineers: play with a live topic in the browser, fix eight real incidents, then run labs on Confluent Kafka with Python." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1220'/%3E%3Crect x='6' y='9' width='5' height='5' rx='1.5' fill='%23FF8A57'/%3E%3Crect x='13' y='9' width='5' height='5' rx='1.5' fill='%23FF8A57'/%3E%3Crect x='20' y='9' width='5' height='5' rx='1.5' fill='%23FF8A57' opacity='.5'/%3E%3Crect x='6' y='18' width='5' height='5' rx='1.5' fill='%235EE0B0'/%3E%3Crect x='13' y='18' width='5' height='5' rx='1.5' fill='%235EE0B0' opacity='.5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="src/styles.css" />
+  <script>
+    // Follow the system theme unless the visitor picked one.
+    document.documentElement.dataset.theme = localStorage.getItem("kk-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Kafka Kitchen</a>
+    <nav class="tabs" aria-label="Sections">
+      <a class="tab" href="#course" data-view="course">Course</a>
+      <a class="tab" href="#incidents" data-view="incidents">Incidents</a>
+      <a class="tab" href="#sandbox" data-view="sandbox">Sandbox</a>
+      <a class="tab" href="#labs" data-view="labs">Labs</a>
+    </nav>
+    <div class="top-right">
+      <button class="score-btn" id="score-btn" title="Your score and badges"></button>
+      <button class="icon-btn" id="theme-btn" aria-label="Switch between light and dark mode" title="Light or dark">
+        <svg class="moon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
+        <svg class="sun" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
+      </button>
+      <a class="icon-btn gh" href="https://github.com/mani-bellan/concept-playgrounds" target="_blank" rel="noopener" aria-label="Source on GitHub">
+        <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="view" id="view-home">
+      <div class="hero">
+        <div class="intro">
+          <p class="kicker">A free, hands-on Kafka primer for data engineers</p>
+          <h1>Learn Kafka by running <span class="hi">a food-delivery kitchen.</span></h1>
+          <p class="lede">You just joined QuickBite's data team, and every order flows through Kafka. Play with a live topic, fix eight real incidents, then run the same ideas on Confluent Kafka with Python. No Kafka experience needed.</p>
+          <div class="cta">
+            <a class="btn" href="#warmup">Start with the warm-up</a>
+            <a class="btn ghost" href="#course">See the course</a>
+          </div>
+        </div>
+        <figure class="hero-card">
+          <figcaption class="small-label">Live: the orders topic · 3 partitions · 2 consumers</figcaption>
+          <div id="hero-sim" class="sim"></div>
+        </figure>
+      </div>
+      <ol class="path">
+        <li><b>1</b><div><strong>Warm-up</strong><span>One log, three apps</span></div></li>
+        <li><b>2</b><div><strong>Course</strong><span>5 chapters with videos</span></div></li>
+        <li><b>3</b><div><strong>Incidents</strong><span>8 things that break</span></div></li>
+        <li><b>4</b><div><strong>Labs</strong><span>Real Kafka, in Python</span></div></li>
+      </ol>
+
+      <section class="scene" id="warmup">
+        <div class="scene-head">
+          <span class="tag">Warm-up</span>
+          <h2>Three apps need every order. Kafka writes it once.</h2>
+        </div>
+        <div class="guess" id="wu-guess"></div>
+        <div id="wu-play" hidden>
+          <div class="sim">
+            <div id="wu-log"></div>
+            <div id="wu-apps" class="apps"></div>
+            <div class="controls">
+              <button class="btn small" id="wu-order">Place an order</button>
+              <button class="btn small ghost" id="wu-toggle">Take Analytics down</button>
+            </div>
+          </div>
+          <div class="verdict" id="wu-status" aria-live="polite"></div>
+          <div class="recipe-card" id="wu-recap" hidden>
+            <h3>What you just saw</h3>
+            <ul class="four">
+              <li><strong>A topic is a log</strong>Orders are appended in order and kept, read or not.</li>
+              <li><strong>Each reader has an offset</strong>Its own bookmark: how far it has read.</li>
+              <li><strong>Readers are independent</strong>A slow or broken app doesn't hold back the others.</li>
+              <li><strong>Catching up is free</strong>Restart, and read on from the bookmark.</li>
+            </ul>
+            <div class="cta">
+              <a class="btn" href="#course/1">Start the course</a>
+              <a class="btn ghost" href="#labs/0">Set up Lab 0</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene" id="glossary">
+        <div class="scene-head"><span class="tag">Jargon decoder</span><h2>The 14 words you'll hear in every Kafka meeting</h2></div>
+        <div class="terms" id="glossary-list"></div>
+      </section>
+    </section>
+
+    <section class="view" id="view-course"></section>
+    <section class="view" id="view-incidents"></section>
+    <section class="view" id="view-sandbox"></section>
+    <section class="view" id="view-labs"></section>
+
+    <footer class="foot">
+      <p>A teaching model of Kafka, checked against a real Confluent broker. Progress stays in your browser; nothing is tracked. Part of <a href="https://github.com/mani-bellan/concept-playgrounds">Concept Playgrounds</a>. Spotted a mistake? <a href="https://github.com/mani-bellan/concept-playgrounds/issues/new?title=Kafka%20Kitchen%3A%20">Report it</a>. Apache Kafka is a trademark of the Apache Software Foundation; this project isn't affiliated with Confluent.</p>
+    </footer>
+  </main>
+
+  <dialog id="profile" aria-label="Your score and badges">
+    <div class="dlg-head"><h2>Your progress</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div id="profile-body"></div>
+  </dialog>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
