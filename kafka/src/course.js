@@ -14,7 +14,7 @@ export function renderCourse(arg) {
     <div class="page-head">
       <p class="kicker">Course · about ${chapters.reduce((m, c) => m + c.minutes, 0)} minutes, plus labs</p>
       <h1 class="h1-sm">From "what is Kafka?" to <span class="hi">exactly once.</span></h1>
-      <p class="lede">Each chapter is a short lesson with an everyday example and a data engineering example, a video, incidents to practise in the browser, a 2-question check, and a lab on real Kafka.</p>
+      <p class="lede">Each chapter is a short lesson with an everyday example and a data engineering example, a free video from Confluent, incidents to practise in the browser, a 2-question check, and a lab on real Kafka.</p>
     </div>
     <ol class="chapter-list">${chapters
       .map((c, i) => `<li><a class="chapter-card${chapterDone(i) ? " done" : ""}" href="#course/${i + 1}">
@@ -36,9 +36,7 @@ function renderChapter(i) {
       <p class="kicker">Chapter ${i + 1} of ${chapters.length} · ${c.minutes} min</p>
       <h1 class="h1-sm">${c.title}</h1>
       <p class="lede">${c.lesson}</p>
-      ${c.video
-        ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${c.video}" title="${c.title}" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
-        : `<div class="video-soon"><span class="play" aria-hidden="true">▶</span><div><strong>Video coming soon</strong><span>Meanwhile, watch <a href="${c.learn[1]}" target="_blank" rel="noopener">${c.learn[0]}</a> (free).</span></div></div>`}
+      <a class="watch" href="${c.watch[1]}" target="_blank" rel="noopener"><span class="play" aria-hidden="true">▶</span><span><strong>Watch: ${c.watch[0]}</strong><span>${c.watch[3]} min with ${c.watch[2]} on Confluent Developer · free</span></span><span class="ext" aria-hidden="true">↗</span></a>
       <div class="examples">
         <div><span class="small-label">Everyday</span><p>${c.everyday}</p></div>
         <div><span class="small-label">In data engineering</span><p>${c.data}</p></div>

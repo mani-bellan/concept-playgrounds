@@ -419,13 +419,13 @@ h1, .h1-sm, .h2, .scene-head h2 { font-family: var(--cond); }
 .term summary { cursor: pointer; font-weight: 700; }
 .term p { margin: 6px 0 0; font-size: 14px; color: var(--mute); }
 
-/* Course video */
-.video { position: relative; aspect-ratio: 16 / 9; margin-top: 18px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
-.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.video-soon { display: flex; gap: 14px; align-items: center; margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
-.video-soon .play { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hi); color: var(--hi-ink); flex: none; }
-.video-soon strong { display: block; }
-.video-soon span { color: var(--mute); font-size: 15px; }
+/* Course video: a link to Confluent's free lesson */
+.watch { display: flex; gap: 14px; align-items: center; margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); text-decoration: none; transition: box-shadow .2s; }
+.watch:hover { box-shadow: 0 0 0 1.5px var(--hi), 0 0 18px -6px var(--glow); }
+.watch .play { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hi); color: var(--hi-ink); flex: none; }
+.watch strong { display: block; }
+.watch span span { color: var(--mute); font-size: 15px; }
+.watch .ext { margin-left: auto; color: var(--mute); font-size: 18px; }
 
 /* Labs */
 .setup { margin-top: 20px; }

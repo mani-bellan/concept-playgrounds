@@ -157,7 +157,7 @@ test("chapters cover every incident once, link labs 0-4, and quizzes are valid",
   for (const ch of chapters) {
     assert.equal(ch.quiz.length, 2, ch.title);
     for (const q of ch.quiz) assert.ok(q.answer < q.options.length, ch.title);
-    assert.ok(ch.learn[1].startsWith("https://"), ch.title);
+    assert.ok(ch.watch[1].startsWith("https://developer.confluent.io/courses/") && ch.watch[3] > 0, ch.title);
   }
 });
 
