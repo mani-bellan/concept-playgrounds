@@ -2,10 +2,10 @@
   // Kafka Kitchen labs in one click: Python, Docker, and a Confluent Kafka broker that starts by itself.
   // Open with: https://codespaces.new/mani-bellan/concept-playgrounds?quickstart=1&devcontainer_path=.devcontainer%2Fkafka-kitchen%2Fdevcontainer.json
   "name": "Kafka Kitchen labs",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
   "features": {
-    // moby: false installs Docker CE; Moby packages are not available for the image's Debian release.
-    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false }
+    // Bookworm keeps Docker-in-Docker on its well-tested path (Moby); it failed to start on newer Debian in CI.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/kafka/labs",
   "hostRequirements": { "cpus": 2, "memory": "4gb" },
