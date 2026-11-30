@@ -38,9 +38,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: The Codespaces container starts Kafka and the labs pass inside it
-        uses: devcontainers/ci@v0.3
-        with:
-          configFile: .devcontainer/kafka-kitchen/devcontainer.json
-          push: never
-          runCmd: for n in 0 1 2 3 4; do python check.py $n --solution; done
+      # The dev container CLI is what Codespaces itself uses. (The devcontainers/ci action
+      # failed to start Docker-in-Docker on these runners even though the CLI works.)
+      - run: npm install -g @devcontainers/cli
+      - name: The Codespaces container starts Kafka by itself
+        run: devcontainer up --workspace-folder . --config .devcontainer/kafka-kitchen/devcontainer.json
+      - name: Every lab solution passes inside it
+        run: devcontainer exec --workspace-folder . --config .devcontainer/kafka-kitchen/devcontainer.json bash -c 'for n in 0 1 2 3 4; do python check.py $n --solution; done'

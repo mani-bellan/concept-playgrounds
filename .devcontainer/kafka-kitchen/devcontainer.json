@@ -4,7 +4,7 @@
   "name": "Kafka Kitchen labs",
   "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
   "features": {
-    // Bookworm keeps Docker-in-Docker on its well-tested path (Moby); it failed to start on newer Debian in CI.
+    // Bookworm keeps Docker-in-Docker on its default, well-tested Moby path.
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/kafka/labs",
