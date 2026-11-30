@@ -1,5 +1,6 @@
 # One Confluent Kafka broker in KRaft mode (no ZooKeeper), for the Kafka Kitchen labs.
 # Start:  docker compose up -d      Stop:  docker compose down
+name: kafka-kitchen  # the same project from any copy of the labs, so setup can be run again safely
 services:
   broker:
     image: confluentinc/cp-kafka:8.4.1

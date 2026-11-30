@@ -12,16 +12,31 @@ Five short labs that run against a real Confluent Kafka broker on your machine, 
 
 ## Setup (once)
 
-You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/) and Python 3.9 or newer.
+Pick one:
 
-```sh
-npx degit mani-bellan/concept-playgrounds/kafka/labs kafka-labs   # or download the repo
-cd kafka-labs
-docker compose up -d --wait          # one Confluent Kafka broker (KRaft, no ZooKeeper) on localhost:9092
-python3 -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
+- **One click, nothing to install:** [Open in GitHub Codespaces](https://codespaces.new/mani-bellan/concept-playgrounds?quickstart=1&devcontainer_path=.devcontainer%2Fkafka-kitchen%2Fdevcontainer.json). VS Code opens in your browser with Kafka running and the Python client installed, in this folder. Needs a free GitHub account.
+- **One command on your laptop:** install [Docker Desktop](https://docs.docker.com/get-started/get-docker/) and Python 3.9 or newer, then run this in an empty folder. It downloads the labs, starts Kafka, installs the client in `.venv`, and checks Python can reach Kafka. Safe to run again.
+
+  ```sh
+  # macOS, Linux, or Windows inside WSL
+  curl -fsSL https://raw.githubusercontent.com/mani-bellan/concept-playgrounds/main/kafka/labs/setup.sh | bash
+  ```
+
+  ```powershell
+  # Windows PowerShell
+  irm https://raw.githubusercontent.com/mani-bellan/concept-playgrounds/main/kafka/labs/setup.ps1 | iex
+  ```
+
+- **By hand:**
+
+  ```sh
+  npx degit mani-bellan/concept-playgrounds/kafka/labs kafka-labs   # or download the repo
+  cd kafka-labs
+  docker compose up -d --wait          # one Confluent Kafka broker (KRaft, no ZooKeeper) on localhost:9092
+  python3 -m venv .venv
+  source .venv/bin/activate            # Windows: .venv\Scripts\activate
+  pip install -r requirements.txt
+  ```
 
 ## Each lab
 
@@ -50,4 +65,4 @@ When you're done: `docker compose down`. That removes the broker and all its top
 
 ## For maintainers
 
-`kitchen.py` holds shared helpers. `check.py` holds every check and the unlock codes, which must match `../src/labs-data.js` (the web tests check this). CI runs every solution against a real broker; see `.github/workflows/kafka-kitchen.yml`.
+`kitchen.py` holds shared helpers. `check.py` holds every check and the unlock codes, which must match `../src/labs-data.js` (the web tests check this). `setup.sh` and `setup.ps1` are the one-command setups, and `.devcontainer/kafka-kitchen/` at the repo root is the Codespaces setup (it runs `setup.sh --system`). CI sets up with each of the three and runs the lab solutions against a real broker; see `.github/workflows/kafka-kitchen.yml`.

@@ -1,0 +1,23 @@
+{
+  // Kafka Kitchen labs in one click: Python, Docker, and a Confluent Kafka broker that starts by itself.
+  // Open with: https://codespaces.new/mani-bellan/concept-playgrounds?quickstart=1&devcontainer_path=.devcontainer%2Fkafka-kitchen%2Fdevcontainer.json
+  "name": "Kafka Kitchen labs",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    // moby: false installs Docker CE; Moby packages are not available for the image's Debian release.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false }
+  },
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/kafka/labs",
+  "hostRequirements": { "cpus": 2, "memory": "4gb" },
+  // Runs on every start: starts Kafka (if it isn't running) and makes sure the client is installed.
+  "postStartCommand": "bash setup.sh --system",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"],
+      "settings": { "python.defaultInterpreterPath": "/usr/local/bin/python" }
+    },
+    "codespaces": {
+      "openFiles": ["kafka/labs/README.md", "kafka/labs/lab0_setup.py"]
+    }
+  }
+}

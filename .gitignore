@@ -1,1 +1,5 @@
 .amp/
+
+# Lab setup creates these next to the labs
+kafka/labs/.venv/
+__pycache__/

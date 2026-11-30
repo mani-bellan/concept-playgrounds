@@ -1,9 +1,9 @@
 name: Kafka Kitchen
 on:
   push:
-    paths: ["kafka/**", ".github/workflows/kafka-kitchen.yml"]
+    paths: ["kafka/**", ".devcontainer/kafka-kitchen/**", ".github/workflows/kafka-kitchen.yml"]
   pull_request:
-    paths: ["kafka/**", ".github/workflows/kafka-kitchen.yml"]
+    paths: ["kafka/**", ".devcontainer/kafka-kitchen/**", ".github/workflows/kafka-kitchen.yml"]
 
 jobs:
   content:
@@ -23,7 +23,24 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -r requirements.txt
-      - run: docker compose up -d --wait
+      - name: Set up with the Mac and Linux script
+        run: bash setup.sh
       - name: Every lab solution passes against a real broker
-        run: for n in 0 1 2 3 4; do python check.py $n --solution; done
+        run: for n in 0 1 2 3 4; do .venv/bin/python check.py $n --solution; done
+      - name: Set up again with the PowerShell script, from scratch
+        run: |
+          docker compose down
+          rm -rf .venv
+          pwsh -NoProfile -File setup.ps1
+          .venv/bin/python check.py 1 --solution
+
+  codespaces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The Codespaces container starts Kafka and the labs pass inside it
+        uses: devcontainers/ci@v0.3
+        with:
+          configFile: .devcontainer/kafka-kitchen/devcontainer.json
+          push: never
+          runCmd: for n in 0 1 2 3 4; do python check.py $n --solution; done
