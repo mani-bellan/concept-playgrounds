@@ -47,6 +47,13 @@ command -v docker >/dev/null || fail "Docker isn't installed." "Install Docker D
 if ! docker info >/dev/null 2>&1; then
   say "Waiting for Docker to start…"
   for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
+  # In a Codespace, the Docker-in-Docker startup script sometimes gives up too early; start the daemon ourselves.
+  if ! docker info >/dev/null 2>&1 && [ "$SYSTEM" = 1 ] && command -v dockerd >/dev/null && ! pgrep -x dockerd >/dev/null; then
+    say "Starting Docker inside the Codespace…"
+    sudo sh -c 'dockerd >/tmp/kitchen-dockerd.log 2>&1 &'
+    for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; sleep 2; done
+    docker info >/dev/null 2>&1 || tail -n 20 /tmp/kitchen-dockerd.log
+  fi
   docker info >/dev/null 2>&1 || fail "Docker is installed but not running." "Start Docker Desktop, wait for it to say it's running, then run this again."
 fi
 docker compose version >/dev/null 2>&1 || fail "Docker Compose isn't available." "Update Docker Desktop; it includes 'docker compose'."
