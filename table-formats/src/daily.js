@@ -10,6 +10,12 @@ const KEY = "tx-puzzle";
 const SHORT = { delta: "Delta", iceberg: "Iceberg", hudi: "Hudi" };
 const OP_NAME = Object.fromEntries(OPS);
 const MODE_NAME = Object.fromEntries(MODES);
+// The beginner key: which folder belongs to which format.
+const KEY_ROWS = [
+  ["delta", "_delta_log/", "Delta Lake: numbered JSON commits, plus deletion_vector_….bin files"],
+  ["iceberg", "metadata/ and data/", "Apache Iceberg: metadata.json, snap-….avro manifest lists, and manifests"],
+  ["hudi", ".hoodie/", "Apache Hudi: timeline instants, and data files named by file group"],
+];
 const CLUES = ["Files it left on disk", "Rows and columns, before → after", "Numbers in the new metadata", "The operation, as the metadata names it"];
 
 function load() {
@@ -27,12 +33,14 @@ export function initDaily(el) {
     practice: false,
     round: dailyRound(today),
     guesses: saved.day === today ? saved.guesses : [],
+    key: saved.day === today && !!saved.key,
+    keyOpen: saved.day === today && !!saved.key,
     pick: { format: null, op: null, mode: null },
     stats: saved.stats ?? { played: 0, won: 0, streak: 0, best: 0, lastWin: 0 },
   };
   const grades = () => s.guesses.map((g) => grade(g, s.round));
   const over = () => grades().at(-1)?.win || s.guesses.length >= MAX_GUESSES;
-  const save = () => s.practice || localStorage.setItem(KEY, JSON.stringify({ day: today, guesses: s.guesses, stats: s.stats }));
+  const save = () => s.practice || localStorage.setItem(KEY, JSON.stringify({ day: today, guesses: s.guesses, key: s.key, stats: s.stats }));
 
   function practice() {
     const list = rounds();
@@ -43,12 +51,20 @@ export function initDaily(el) {
     s.practice = true;
     s.round = makeRound(...next);
     s.guesses = [];
+    s.key = s.keyOpen = false;
     s.pick = { format: null, op: null, mode: null };
   }
   function daily() {
     s.practice = false;
     s.round = dailyRound(today);
-    s.guesses = load().day === today ? load().guesses : [];
+    const d = load();
+    s.guesses = d.day === today ? d.guesses : [];
+    s.key = s.keyOpen = d.day === today && !!d.key;
+  }
+
+  function folderKey() {
+    if (!s.keyOpen) return `<button class="link-btn pz-key-btn" data-act="key">New to this? What do these folders mean?</button>`;
+    return `<div class="pz-folders"><p class="small-label">Folder key${over() ? "" : " · the format no longer counts this round"}</p>${KEY_ROWS.map(([f, dir, what]) => `<p><span class="fmt-dot" style="--fc:var(--f-${f})"></span><code class="num">${dir}</code> ${what}</p>`).join("")}<p class="hint-text small">Still stuck? <a href="#course/1">The course</a> shows each layout in a few minutes.</p></div>`;
   }
 
   const files = (list, deleted) =>
@@ -96,6 +112,7 @@ export function initDaily(el) {
       <div class="verdict">${won ? `<span class="stamp slam">SOLVED IN ${s.guesses.length}</span>` : '<span class="stamp miss slam">NOT THIS TIME</span>'}</div>
       <p class="pz-answer"><span class="fmt-dot" style="--fc:var(--f-${r.format})"></span><b>${SHORT[r.format]}</b> · <b>${OP_NAME[r.op]}</b> · ${modeText}</p>
       <p class="hint-text">${r.note}</p>
+      ${s.key ? '<p class="hint-text small">You opened the folder key, so your result shows 🔑 instead of the format tile.</p>' : ""}
       <div class="cta">
         <button class="btn" data-act="share">Copy my result</button>
         <button class="btn ghost" data-act="practice">${s.practice ? "Another practice round" : "Practice round"}</button>
@@ -112,7 +129,7 @@ export function initDaily(el) {
         <span class="hint-text small">${s.practice ? "Unlimited rounds. Nothing is saved." : "A new commit every day at midnight."}</span>
       </div>
       <div class="pz">
-        <div class="pz-clues">${CLUES.map((_, i) => clue(i)).join("")}</div>
+        <div class="pz-clues">${folderKey()}${CLUES.map((_, i) => clue(i)).join("")}</div>
         <div class="pz-board">
           <div class="pz-rows" aria-live="polite">${Array.from({ length: MAX_GUESSES }, (_, i) => row(i)).join("")}</div>
           <p class="hint-text small pz-key"><span class="tile hit mini"></span>right <span class="tile close mini"></span>right family of operation <span class="tile miss mini"></span>wrong</p>
@@ -126,6 +143,11 @@ export function initDaily(el) {
     if (!b) return;
     if (b.dataset.seg === "pzmode") b.dataset.v === "practice" ? practice() : daily();
     else if (b.dataset.k) s.pick[b.dataset.k] = b.dataset.v;
+    else if (b.dataset.act === "key") {
+      s.keyOpen = true;
+      if (!over()) s.key = true;
+      save();
+    }
     else if (b.dataset.act === "guess") {
       s.guesses.push({ ...s.pick });
       const g = grade(s.pick, s.round);
@@ -143,7 +165,7 @@ export function initDaily(el) {
       save();
     } else if (b.dataset.act === "practice") practice();
     else if (b.dataset.act === "share") {
-      const text = `${shareText(s.practice ? "(practice)" : `#${today}`, grades())}\n${location.href.split("#")[0]}`;
+      const text = `${shareText(s.practice ? "(practice)" : `#${today}`, grades(), s.key)}\n${location.href.split("#")[0]}`;
       try {
         await navigator.clipboard.writeText(text);
         toast("Copied", "Paste it anywhere.");
@@ -155,4 +177,13 @@ export function initDaily(el) {
     paint();
   });
   paint();
+}
+
+// The home page's card for today's puzzle.
+export function teaser() {
+  const n = dayNumber();
+  const d = load();
+  const g = d.day === n ? d.guesses.map((x) => grade(x, dailyRound(n))) : [];
+  const status = g.at(-1)?.win ? `Solved in ${g.length} ✓` : g.length >= MAX_GUESSES ? "Played today" : g.length ? "In progress" : "Play";
+  return `<span class="small-label">Daily puzzle #${n}</span><strong>Name that commit</strong><span class="teaser-text">Can you tell which format wrote a set of files, and what it did? Best once you've done chapters 2–4; a folder key helps beginners.</span><span class="pill">${status}</span>`;
 }

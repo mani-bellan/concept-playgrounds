@@ -426,6 +426,7 @@ test("Name that commit: daily numbering, grading, and the share grid", () => {
   assert.equal(grade({ format: "iceberg", op: "addColumn", mode: "mor" }, add).win, true);
   const g = [grade({ format: "delta", op: "update", mode: "cow" }, del), grade({ format: "delta", op: "delete", mode: "mor" }, del)];
   assert.equal(shareText("#4", g), "Table Format X-Ray · Name that commit #4 · 2/4\n🟩🟨⬜\n🟩🟩🟩");
+  assert.equal(shareText("#4", g, true), "Table Format X-Ray · Name that commit #4 · 2/4 · with the folder key\n🔑🟨⬜\n🔑🟩🟩");
 });
 
 test("Lake tycoon: copy-on-write blows the budget, uncompacted merge-on-read is slow, cleanup before the audit fails it", () => {

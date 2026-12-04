@@ -8,7 +8,7 @@ import { renderGuide } from "./guide.js";
 import { renderLabs } from "./labs.js";
 import { initProfile } from "./profile.js";
 import { createPlayground } from "./playground.js";
-import { initDaily } from "./daily.js";
+import { initDaily, teaser } from "./daily.js";
 import { renderTycoon } from "./tycoon-view.js";
 import { guessBlock } from "./ui.js";
 
@@ -46,20 +46,23 @@ function initWarmup() {
   pg();
 }
 
-/* Routing: #home, #puzzle, #warmup, #glossary, #tycoon, #course/2, #incidents/03, #sandbox/query, #guide, #labs/2 */
-const VIEWS = ["tycoon", "course", "incidents", "sandbox", "guide", "labs"];
+/* Routing: #home, #warmup, #glossary, #play/puzzle, #play/tycoon, #course/2, #incidents/03, #sandbox/query, #guide, #labs/2 */
+const VIEWS = ["play", "course", "incidents", "sandbox", "guide", "labs"];
 function route() {
-  const [view, arg] = (location.hash.slice(1) || "home").split("/");
+  let [view, arg] = (location.hash.slice(1) || "home").split("/");
+  if (view === "tycoon" || view === "puzzle") [view, arg] = ["play", view]; // older links
   const name = VIEWS.includes(view) ? view : "home";
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === name));
-  if (name === "tycoon") renderTycoon();
+  if (name === "home") $("#teaser").innerHTML = teaser();
+  if (name === "play") renderTycoon($("#tycoon"));
   if (name === "course") renderCourse(arg);
   if (name === "incidents") arg ? openIncident(arg) : renderIncidents();
   if (name === "sandbox") renderSandbox(arg);
   if (name === "guide") renderGuide();
   if (name === "labs") renderLabs(arg);
-  if (view === "puzzle" || view === "warmup" || view === "glossary") $(`#${view}`).scrollIntoView();
+  if (view === "warmup" || view === "glossary") $(`#${view}`).scrollIntoView();
+  else if (name === "play" && arg) $(`#${arg}`)?.scrollIntoView();
   else if (!((name === "labs" || name === "sandbox") && arg)) window.scrollTo(0, 0);
 }
 

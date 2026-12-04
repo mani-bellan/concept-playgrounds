@@ -67,6 +67,7 @@ export const chapters = [
     title: "Apache Hudi: the timeline and file groups",
     minutes: 8,
     playground: true,
+    puzzle: true,
     incidents: ["07"],
     lab: 3,
     read: ["Apache Hudi: timeline", "https://hudi.apache.org/docs/timeline", "Apache Hudi", 15],

@@ -135,7 +135,8 @@ export function grade(guess, round) {
 }
 
 const SQUARE = { hit: "🟩", close: "🟨", miss: "⬜" };
-export function shareText(label, grades) {
+// With the folder key open, the format tile doesn't count, so the grid shows a key instead.
+export function shareText(label, grades, key = false) {
   const won = grades.at(-1)?.win;
-  return `Table Format X-Ray · Name that commit ${label} · ${won ? grades.length : "X"}/${MAX_GUESSES}\n${grades.map((g) => SQUARE[g.format] + SQUARE[g.op] + SQUARE[g.mode]).join("\n")}`;
+  return `Table Format X-Ray · Name that commit ${label} · ${won ? grades.length : "X"}/${MAX_GUESSES}${key ? " · with the folder key" : ""}\n${grades.map((g) => (key ? "🔑" : SQUARE[g.format]) + SQUARE[g.op] + SQUARE[g.mode]).join("\n")}`;
 }

@@ -19,12 +19,12 @@
   <header class="topbar">
     <a class="brand" href="#home"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Table Format X-Ray</a>
     <nav class="tabs" aria-label="Sections">
-      <a class="tab" href="#tycoon" data-view="tycoon">Tycoon</a>
       <a class="tab" href="#course" data-view="course">Course</a>
       <a class="tab" href="#incidents" data-view="incidents">Incidents</a>
       <a class="tab" href="#sandbox" data-view="sandbox">Sandbox</a>
       <a class="tab" href="#guide" data-view="guide">Guide</a>
       <a class="tab" href="#labs" data-view="labs">Labs</a>
+      <a class="tab" href="#play" data-view="play">Play</a>
     </nav>
     <div class="top-right">
       <button class="score-btn" id="score-btn" title="Your score and badges"></button>
@@ -40,27 +40,24 @@
 
   <main>
     <section class="view" id="view-home">
-      <div class="intro home-intro">
+      <div class="intro">
         <p class="kicker">A free, hands-on primer for data engineers</p>
         <h1>See what Delta, Iceberg, and Hudi <span class="hi">write to disk.</span></h1>
-        <p class="lede">Every operation on a lakehouse table leaves files behind. Learn to read them: solve today's puzzle, run a table for a week, fix eight real incidents, then build the tables yourself in PySpark.</p>
-      </div>
-
-      <section class="scene pz-scene" id="puzzle">
-        <div class="scene-head">
-          <span class="tag">Daily puzzle</span>
-          <h2>Name that commit</h2>
-          <p class="pz-lede">One operation just ran on QuickBite's orders table, and these are the files it left. Which format wrote them, which operation was it, and was the table copy-on-write or merge-on-read? You get four guesses; each one unlocks another clue.</p>
+        <p class="lede">Every operation on a lakehouse table leaves files behind. Learn to read them: run the same change on one table in all three formats, open every file it writes, fix eight real incidents, then build the tables yourself in PySpark.</p>
+        <div class="cta">
+          <a class="btn" href="#warmup">Start with the warm-up</a>
+          <a class="btn ghost" href="#guide">Which format should I use?</a>
         </div>
-        <div id="daily"></div>
-      </section>
+      </div>
 
       <ol class="path">
         <li><b>1</b><a href="#warmup"><strong>Warm-up</strong><span>One table, three formats</span></a></li>
         <li><b>2</b><a href="#course"><strong>Course</strong><span>5 short chapters</span></a></li>
-        <li><b>3</b><a href="#tycoon"><strong>Lake tycoon</strong><span>Run a table for a week</span></a></li>
-        <li><b>4</b><a href="#incidents"><strong>Incidents</strong><span>8 things that break</span></a></li>
+        <li><b>3</b><a href="#incidents"><strong>Incidents</strong><span>8 things that break</span></a></li>
+        <li><b>4</b><a href="#play"><strong>Play</strong><span>Two games to test yourself</span></a></li>
       </ol>
+
+      <a class="teaser" href="#play/puzzle" id="teaser"></a>
 
       <section class="scene" id="warmup">
         <div class="scene-head">
@@ -93,7 +90,24 @@
       </section>
     </section>
 
-    <section class="view" id="view-tycoon"></section>
+    <section class="view" id="view-play">
+      <div class="page-head">
+        <p class="kicker">Play</p>
+        <h1 class="h1-sm">Know the formats? <span class="hi">Prove it.</span></h1>
+        <p class="lede">Two games for once you've seen how each format writes: read the files a commit left behind, then run a lakehouse table for a week without blowing the budget.</p>
+        <nav class="jump"><a href="#play/puzzle">Name that commit</a><a href="#play/tycoon">Lake tycoon</a></nav>
+      </div>
+
+      <section class="scene pz-scene" id="puzzle">
+        <div class="scene-head">
+          <span class="tag">Daily puzzle · best after chapters 2–4</span>
+          <h2>Name that commit</h2>
+          <p class="pz-lede">One operation just ran on QuickBite's orders table, and these are the files it left. Which format wrote them, which operation was it, and was the table copy-on-write or merge-on-read? You get four guesses; each one unlocks another clue.</p>
+        </div>
+        <div id="daily"></div>
+      </section>
+      <div id="tycoon"></div>
+    </section>
     <section class="view" id="view-course"></section>
     <section class="view" id="view-incidents"></section>
     <section class="view" id="view-sandbox"></section>

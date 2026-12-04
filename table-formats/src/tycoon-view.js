@@ -23,17 +23,16 @@ function best() {
   }
 }
 
-export function renderTycoon() {
-  const el = document.querySelector("#view-tycoon");
+export function renderTycoon(el) {
   if (el.dataset.ready) return;
   el.dataset.ready = "1";
   const s = { format: "hudi", mode: "cow", policy: { compact: "off", cleanup: false }, g: null };
   let prevBill = 0;
 
-  const intro = `<div class="page-head">
-      <p class="kicker">Lake tycoon · a game</p>
-      <h1 class="h1-sm">Run the orders table for a week. <span class="hi">Don't blow the budget.</span></h1>
-      <p class="lede">QuickBite's 500 GB orders table takes a CDC feed of updates all day while dashboards query it. Pick a format and write mode, then run the week one day at a time and decide what runs each night. Hit all three targets: a bill under <b>${usd(BUDGET)}</b>, dashboard queries under <b>${SLA} s</b>, and Friday's audit passed.</p>
+  const intro = `<div class="play-head">
+      <span class="tag">Lake tycoon</span>
+      <h2>Run the orders table for a week. <span class="hi">Don't blow the budget.</span></h2>
+      <p class="pz-lede">QuickBite's 500 GB orders table takes a CDC feed of updates all day while dashboards query it. Pick a format and write mode, then run the week one day at a time and decide what runs each night. Hit all three targets: a bill under <b>${usd(BUDGET)}</b>, dashboard queries under <b>${SLA} s</b>, and Friday's audit passed.</p>
     </div>`;
 
   function setup() {
@@ -166,7 +165,7 @@ export function renderTycoon() {
     else if (b.dataset.act === "again") s.g = null;
     else return;
     paint();
-    if (b.dataset.act === "start" || b.dataset.act === "again") window.scrollTo({ top: 0, behavior: "instant" });
+    if (b.dataset.act === "start" || b.dataset.act === "again") el.scrollIntoView();
   });
   paint();
 }
