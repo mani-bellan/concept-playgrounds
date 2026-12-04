@@ -14,6 +14,7 @@ const icon = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
 
 export const BADGES = [
   { id: "warmup", name: "First Commit", desc: "Finish the warm-up.", icon: icon('<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6M8 15l2.5 2.5L16 12"/>') },
+  { id: "reader", name: "Commit Reader", desc: "Solve a Name that commit puzzle.", icon: icon('<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 6 6M8 10.5h5M10.5 8v5"/>') },
   { id: "oncall", name: "On Call", desc: "Close your first incident.", icon: icon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>') },
   { id: "delta", name: "Log Reader", desc: "Close all three Delta incidents (02, 03, 04).", icon: icon('<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>') },
   { id: "iceberg", name: "Tree Climber", desc: "Close both Iceberg incidents (05 and 06).", icon: icon('<circle cx="12" cy="4.5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19.5" r="2"/><circle cx="12" cy="19.5" r="2"/><path d="M11 6l-4 4.5M13 6l4 4.5M6 14v3.5M7.2 13.6l3.8 4.4"/>') },
@@ -21,6 +22,7 @@ export const BADGES = [
   { id: "chief", name: "Lakehouse Lead", desc: "Close all eight incidents.", icon: icon('<path d="M3 20h18M5 20V10l7-5 7 5v10"/><path d="M9 20v-6h6v6"/>') },
   { id: "clean", name: "Clean Run", desc: "Close all eight incidents with a right first call and no hints.", icon: icon('<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18"/>') },
   { id: "decided", name: "Decided", desc: "Answer every question in the format guide.", icon: icon('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>') },
+  { id: "tycoon", name: "Lake Tycoon", desc: "Finish a Lake tycoon week with all three stars.", icon: icon('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>') },
   { id: "hands", name: "Hands On", desc: "Unlock your first lab with a real table.", icon: icon('<rect x="3" y="4" width="18" height="14" rx="2"/><path d="m7 9 3 2.5L7 14M12 14h5M8 21h8"/>') },
   { id: "engineer", name: "Table Engineer", desc: "Unlock all five labs.", icon: icon('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>') },
   { id: "graduate", name: "Graduate", desc: "Complete all five chapters.", icon: icon('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6"/>') },

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Table Format X-Ray · See what Delta Lake, Iceberg, and Hudi write to disk</title>
-  <meta name="description" content="A free, hands-on primer for data engineers: run the same operations on one table in Delta Lake, Apache Iceberg, and Apache Hudi, open every file they write, fix eight lakehouse incidents, and build real tables in PySpark." />
+  <meta name="description" content="A free, hands-on primer for data engineers: solve a daily puzzle from the files a commit left, run a lakehouse table for a week, run the same operations on one table in Delta Lake, Apache Iceberg, and Apache Hudi, open every file they write, fix eight lakehouse incidents, and build real tables in PySpark." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet" />
@@ -19,6 +19,7 @@
   <header class="topbar">
     <a class="brand" href="#home"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Table Format X-Ray</a>
     <nav class="tabs" aria-label="Sections">
+      <a class="tab" href="#tycoon" data-view="tycoon">Tycoon</a>
       <a class="tab" href="#course" data-view="course">Course</a>
       <a class="tab" href="#incidents" data-view="incidents">Incidents</a>
       <a class="tab" href="#sandbox" data-view="sandbox">Sandbox</a>
@@ -39,26 +40,26 @@
 
   <main>
     <section class="view" id="view-home">
-      <div class="hero">
-        <div class="intro">
-          <p class="kicker">A free, hands-on primer for data engineers</p>
-          <h1>See what Delta, Iceberg, and Hudi <span class="hi">write to disk.</span></h1>
-          <p class="lede">QuickBite's orders now land in the lakehouse, and three teams picked three table formats. Run the same operation on one table in all three, open every file it writes, fix eight real incidents, then build the tables yourself in PySpark.</p>
-          <div class="cta">
-            <a class="btn" href="#warmup">Start with the warm-up</a>
-            <a class="btn ghost" href="#guide">Which format should I use?</a>
-          </div>
-        </div>
-        <figure class="hero-card">
-          <figcaption class="small-label">Live: one orders table · merge-on-read · what each operation writes</figcaption>
-          <div id="hero-sim" class="sim"></div>
-        </figure>
+      <div class="intro home-intro">
+        <p class="kicker">A free, hands-on primer for data engineers</p>
+        <h1>See what Delta, Iceberg, and Hudi <span class="hi">write to disk.</span></h1>
+        <p class="lede">Every operation on a lakehouse table leaves files behind. Learn to read them: solve today's puzzle, run a table for a week, fix eight real incidents, then build the tables yourself in PySpark.</p>
       </div>
+
+      <section class="scene pz-scene" id="puzzle">
+        <div class="scene-head">
+          <span class="tag">Daily puzzle</span>
+          <h2>Name that commit</h2>
+          <p class="pz-lede">One operation just ran on QuickBite's orders table, and these are the files it left. Which format wrote them, which operation was it, and was the table copy-on-write or merge-on-read? You get four guesses; each one unlocks another clue.</p>
+        </div>
+        <div id="daily"></div>
+      </section>
+
       <ol class="path">
-        <li><b>1</b><div><strong>Warm-up</strong><span>One table, three formats</span></div></li>
-        <li><b>2</b><div><strong>Course</strong><span>5 short chapters</span></div></li>
-        <li><b>3</b><div><strong>Incidents</strong><span>8 things that break</span></div></li>
-        <li><b>4</b><div><strong>Labs</strong><span>Real tables, in PySpark</span></div></li>
+        <li><b>1</b><a href="#warmup"><strong>Warm-up</strong><span>One table, three formats</span></a></li>
+        <li><b>2</b><a href="#course"><strong>Course</strong><span>5 short chapters</span></a></li>
+        <li><b>3</b><a href="#tycoon"><strong>Lake tycoon</strong><span>Run a table for a week</span></a></li>
+        <li><b>4</b><a href="#incidents"><strong>Incidents</strong><span>8 things that break</span></a></li>
       </ol>
 
       <section class="scene" id="warmup">
@@ -92,6 +93,7 @@
       </section>
     </section>
 
+    <section class="view" id="view-tycoon"></section>
     <section class="view" id="view-course"></section>
     <section class="view" id="view-incidents"></section>
     <section class="view" id="view-sandbox"></section>

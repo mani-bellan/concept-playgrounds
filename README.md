@@ -7,6 +7,6 @@ Small interactive apps that teach a technical concept by letting you play with i
 | [ontology](ontology/) | What an ontology is: classes, properties, and how a reasoner infers new facts |
 | [metric-court](metric-court/) | Why two dashboards show different numbers, and how a semantic layer stops it |
 | [kafka](kafka/) | Kafka for data engineers: topics, partitions, consumer groups, and delivery guarantees, with Python labs on Confluent Kafka |
-| [table-formats](table-formats/) | How Delta Lake, Apache Iceberg, and Apache Hudi store tables on disk and when to use each, with PySpark labs that write real tables |
+| [table-formats](table-formats/) | How Delta Lake, Apache Iceberg, and Apache Hudi store tables on disk and when to use each: a daily "name that commit" puzzle, a week-long lake tycoon game, and PySpark labs that write real tables |
 
 Each playground is a self-contained static site in its own folder, deployed to Vercel as its own project with that folder as the root directory.

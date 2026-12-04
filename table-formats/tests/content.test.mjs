@@ -18,6 +18,8 @@ import { incidents, warmup, glossary, guide } from "../src/data.js";
 import { chapters } from "../src/chapters.js";
 import { labs } from "../src/labs-data.js";
 import { MAX_SCORE, BADGES, incidentPoints } from "../src/progress.js";
+import { rounds, makeRound, dailyRound, dayNumber, grade, shareText, OPS } from "../src/puzzle.js";
+import { playWeek, BUDGET } from "../src/tycoon.js";
 
 const byId = Object.fromEntries(incidents.map((c) => [c.id, c]));
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -386,10 +388,66 @@ test("lab codes match what labs/check.py prints, and every lab file exists", () 
   }
 });
 
+test("Name that commit: rounds come from the simulator, cover every operation, and clue 3 never names the operation", () => {
+  const list = rounds();
+  const where = { delta: /^_delta_log\/|\.parquet$|^deletion_vector_[0-9a-f-]+\.bin$/, iceberg: /^metadata\/|^data\//, hudi: /^\.hoodie\/|^order_(date|month)=/ };
+  for (const [f, m, o] of list) {
+    const r = makeRound(f, m, o);
+    assert.ok(r.written.length, `${f} ${m} ${o} writes something`);
+    for (const file of [...r.written, ...r.deleted]) assert.match(file.path, where[f], `${f} ${o}: ${file.path}`);
+    assert.ok(!r.metrics.some(([k]) => /operation/i.test(k)), `${f} ${o}: clue 3 hides the operation`);
+  }
+  for (const f of FORMATS) for (const [o] of OPS) assert.ok(list.some((x) => x[0] === f && x[2] === o), `${f} has a ${o} round`);
+  // Hudi copy-on-write has nothing to cluster in this table, so that round is skipped.
+  assert.equal(makeRound("hudi", "cow", "compact"), null);
+  // The real files decide the clues: a merge-on-read delete writes a deletion vector, a delete file, or a log file.
+  assert.ok(makeRound("delta", "mor", "delete").written.some((x) => x.tag === "DV"));
+  assert.ok(makeRound("iceberg", "mor", "delete").written.some((x) => x.tag === "DEL"));
+  assert.ok(makeRound("hudi", "mor", "delete").written.some((x) => x.tag === "LOG"));
+  assert.match(makeRound("delta", "cow", "update").opField, /"UPDATE"/);
+  assert.match(makeRound("hudi", "mor", "compact").opField, /^commit · operationType: "COMPACT"/);
+});
+
+test("Name that commit: daily numbering, grading, and the share grid", () => {
+  assert.equal(dayNumber(new Date(2026, 11, 1, 23, 59)), 1);
+  assert.equal(dayNumber(new Date(2026, 11, 4, 0, 1)), 4);
+  assert.equal(dayNumber(new Date(2027, 0, 1)), 32);
+  const days = Array.from({ length: rounds().length }, (_, i) => dailyRound(i + 1));
+  assert.equal(new Set(days.map((r) => `${r.format}${r.mode}${r.op}`)).size, rounds().length, "no repeats within one cycle");
+  assert.deepEqual(dailyRound(rounds().length + 3).written, dailyRound(3).written);
+  const del = makeRound("delta", "mor", "delete");
+  assert.equal(del.modeMatters, true);
+  assert.deepEqual(grade({ format: "delta", op: "update", mode: "cow" }, del), { format: "hit", op: "close", mode: "miss", win: false });
+  assert.deepEqual(grade({ format: "hudi", op: "compact", mode: "mor" }, del), { format: "miss", op: "miss", mode: "hit", win: false });
+  assert.equal(grade({ format: "delta", op: "delete", mode: "mor" }, del).win, true);
+  // Adding a column writes the same files in both modes, so either mode is right.
+  const add = makeRound("iceberg", "cow", "addColumn");
+  assert.equal(add.modeMatters, false);
+  assert.equal(grade({ format: "iceberg", op: "addColumn", mode: "mor" }, add).win, true);
+  const g = [grade({ format: "delta", op: "update", mode: "cow" }, del), grade({ format: "delta", op: "delete", mode: "mor" }, del)];
+  assert.equal(shareText("#4", g), "Table Format X-Ray · Name that commit #4 · 2/4\n🟩🟨⬜\n🟩🟩🟩");
+});
+
+test("Lake tycoon: copy-on-write blows the budget, uncompacted merge-on-read is slow, cleanup before the audit fails it", () => {
+  const plan = (compact, cleanup) => (day) => ({ compact, cleanup: cleanup(day) });
+  for (const f of FORMATS) {
+    const cow = playWeek(f, "cow", plan("off", () => false));
+    assert.ok(cow.total > BUDGET && cow.breaches === 0 && cow.audit.ok, `${f} copy-on-write`);
+    const lazy = playWeek(f, "mor", plan("off", () => false));
+    assert.ok(lazy.breaches >= 5 && lazy.total < cow.total, `${f} merge-on-read without compaction`);
+    const tidy = playWeek(f, "mor", plan("every5", () => true));
+    assert.ok(!tidy.audit.ok && tidy.breaches === 0, `${f}: nightly cleanup deletes Tuesday's files`);
+    const best = playWeek(f, "mor", plan("every5", (d) => d !== 2 && d !== 3));
+    assert.deepEqual(best.stars, [true, true, true], `${f}: compact every 5 batches, skip cleanup Wednesday and Thursday`);
+  }
+  // A nightly compaction can't keep up with Thursday's flash sale in Iceberg, whose readers also open delete files.
+  assert.equal(playWeek("iceberg", "mor", plan("nightly", () => false)).g.ledger[3].slaOk, false);
+});
+
 test("scoring", () => {
   assert.equal(incidentPoints(true, 0), 3);
   assert.equal(incidentPoints(false, 0), 1);
   assert.equal(incidentPoints(true, 5), 1);
   assert.equal(MAX_SCORE, 8 * 3 + 10 + 5 * 3);
-  assert.equal(BADGES.length, 11);
+  assert.equal(BADGES.length, 13);
 });
