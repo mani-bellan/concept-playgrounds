@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Table Format X-Ray · See what Delta Lake, Iceberg, and Hudi write to disk</title>
+  <meta name="description" content="A free, hands-on primer for data engineers: run the same operations on one table in Delta Lake, Apache Iceberg, and Apache Hudi, open every file they write, fix eight lakehouse incidents, and build real tables in PySpark." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230D2A4A'/%3E%3Cpath d='M0 8h32M0 16h32M0 24h32M8 0v32M16 0v32M24 0v32' stroke='%23ffffff' stroke-opacity='.12'/%3E%3Crect x='7' y='8' width='18' height='4' fill='%23C9B4FF'/%3E%3Crect x='7' y='14' width='18' height='4' fill='%238EC1FF'/%3E%3Crect x='7' y='20' width='18' height='4' fill='%23FDBA74'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="src/styles.css" />
+  <script>
+    // Light (paper) by default unless the visitor picked a theme; dark is a classic blueprint.
+    document.documentElement.dataset.theme = localStorage.getItem("tx-theme") || "light";
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Table Format X-Ray</a>
+    <nav class="tabs" aria-label="Sections">
+      <a class="tab" href="#course" data-view="course">Course</a>
+      <a class="tab" href="#incidents" data-view="incidents">Incidents</a>
+      <a class="tab" href="#sandbox" data-view="sandbox">Sandbox</a>
+      <a class="tab" href="#guide" data-view="guide">Guide</a>
+      <a class="tab" href="#labs" data-view="labs">Labs</a>
+    </nav>
+    <div class="top-right">
+      <button class="score-btn" id="score-btn" title="Your score and badges"></button>
+      <button class="icon-btn" id="theme-btn" aria-label="Switch between light and dark mode" title="Light or dark">
+        <svg class="moon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
+        <svg class="sun" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
+      </button>
+      <a class="icon-btn gh" href="https://github.com/mani-bellan/concept-playgrounds" target="_blank" rel="noopener" aria-label="Source on GitHub">
+        <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="view" id="view-home">
+      <div class="hero">
+        <div class="intro">
+          <p class="kicker">A free, hands-on primer for data engineers</p>
+          <h1>See what Delta, Iceberg, and Hudi <span class="hi">write to disk.</span></h1>
+          <p class="lede">QuickBite's orders now land in the lakehouse, and three teams picked three table formats. Run the same operation on one table in all three, open every file it writes, fix eight real incidents, then build the tables yourself in PySpark.</p>
+          <div class="cta">
+            <a class="btn" href="#warmup">Start with the warm-up</a>
+            <a class="btn ghost" href="#guide">Which format should I use?</a>
+          </div>
+        </div>
+        <figure class="hero-card">
+          <figcaption class="small-label">Live: one orders table · merge-on-read · what each operation writes</figcaption>
+          <div id="hero-sim" class="sim"></div>
+        </figure>
+      </div>
+      <ol class="path">
+        <li><b>1</b><div><strong>Warm-up</strong><span>One table, three formats</span></div></li>
+        <li><b>2</b><div><strong>Course</strong><span>5 short chapters</span></div></li>
+        <li><b>3</b><div><strong>Incidents</strong><span>8 things that break</span></div></li>
+        <li><b>4</b><div><strong>Labs</strong><span>Real tables, in PySpark</span></div></li>
+      </ol>
+
+      <section class="scene" id="warmup">
+        <div class="scene-head">
+          <span class="tag">Warm-up</span>
+          <h2>One table, three formats. Same rows, different files.</h2>
+        </div>
+        <div class="guess" id="wu-guess"></div>
+        <div id="wu-play" hidden>
+          <div id="wu-pg"></div>
+          <div class="verdict" id="wu-status" aria-live="polite"></div>
+          <div class="recipe-card" id="wu-recap" hidden>
+            <h3>What you just saw</h3>
+            <ul class="four">
+              <li><strong>Files are never edited</strong>Every change writes new files: Parquet, deletion vectors, delete files, or logs.</li>
+              <li><strong>Metadata decides the table</strong>A commit, a snapshot, or an instant says which files count right now.</li>
+              <li><strong>Old files stay</strong>That's what makes time travel and rollback work, until cleanup deletes them.</li>
+              <li><strong>Same idea, different names</strong>The glossary below maps each idea across the three formats.</li>
+            </ul>
+            <div class="cta">
+              <a class="btn" href="#course/1">Start the course</a>
+              <a class="btn ghost" href="#sandbox">Open the full playground</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene" id="glossary">
+        <div class="scene-head"><span class="tag">Same idea, three names</span><h2>The 14 ideas behind every table format</h2></div>
+        <div class="vt-wrap" id="glossary-list"></div>
+      </section>
+    </section>
+
+    <section class="view" id="view-course"></section>
+    <section class="view" id="view-incidents"></section>
+    <section class="view" id="view-sandbox"></section>
+    <section class="view" id="view-guide"></section>
+    <section class="view" id="view-labs"></section>
+
+    <footer class="foot">
+      <p>A teaching model of three table formats, checked against tables written by delta-spark, Apache Iceberg, and Apache Hudi. Progress stays in your browser; nothing is tracked. Part of <a href="https://github.com/mani-bellan/concept-playgrounds">Concept Playgrounds</a>. Spotted a mistake? <a href="https://github.com/mani-bellan/concept-playgrounds/issues/new?title=Table%20X-Ray%3A%20">Report it</a>. Apache Iceberg, Apache Hudi, and Apache Spark are trademarks of the Apache Software Foundation; Delta Lake is a trademark of LF Projects. This project isn't affiliated with any of them.</p>
+    </footer>
+  </main>
+
+  <dialog id="profile" aria-label="Your score and badges">
+    <div class="dlg-head"><h2>Your progress</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div id="profile-body"></div>
+  </dialog>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+name: Table Format X-Ray
+on:
+  push:
+    paths: ["table-formats/**", ".devcontainer/table-formats/**", ".github/workflows/table-formats.yml"]
+  pull_request:
+    paths: ["table-formats/**", ".devcontainer/table-formats/**", ".github/workflows/table-formats.yml"]
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test table-formats/tests/content.test.mjs
+
+  labs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: table-formats/labs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Set up with the Mac and Linux script
+        run: bash setup.sh
+      - name: Every lab solution passes against real Delta, Iceberg, and Hudi tables
+        run: for n in 0 1 2 3 4; do .venv/bin/python check.py $n --solution; done
+      - name: The untouched exercises fail with a TODO message, not a crash
+        run: |
+          for n in 0 1 2 3 4; do
+            if out=$(.venv/bin/python check.py $n 2>&1); then echo "lab $n passed without the TODOs"; exit 1; fi
+            echo "$out" | grep -E "Fill in the TODOs|Not yet" || { echo "$out"; exit 1; }
+          done
+
+  codespaces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The dev container CLI is what Codespaces itself uses.
+      - run: npm install -g @devcontainers/cli
+      - name: The Codespaces container sets up Spark by itself
+        run: devcontainer up --workspace-folder . --config .devcontainer/table-formats/devcontainer.json
+      - name: Every lab solution passes inside it
+        run: devcontainer exec --workspace-folder . --config .devcontainer/table-formats/devcontainer.json bash -c 'for n in 0 1 2 3 4; do python check.py $n --solution; done'

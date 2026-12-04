@@ -2,4 +2,7 @@
 
 # Lab setup creates these next to the labs
 kafka/labs/.venv/
+table-formats/labs/.venv/
+table-formats/labs/lake/
+table-formats/labs/spark-warehouse/
 __pycache__/

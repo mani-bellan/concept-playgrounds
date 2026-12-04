@@ -1,0 +1,22 @@
+{
+  // Table Format X-Ray labs in one click: Python, Java, PySpark, delta-spark, pyiceberg, and the Hudi jars.
+  // Open with: https://codespaces.new/mani-bellan/concept-playgrounds?quickstart=1&devcontainer_path=.devcontainer%2Ftable-formats%2Fdevcontainer.json
+  "name": "Table Format X-Ray labs",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "17", "jdkDistro": "tem" }
+  },
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/table-formats/labs",
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  // Runs on every start: installs the packages (if needed) and checks Spark writes a Delta and a Hudi table.
+  "postStartCommand": "bash setup.sh --system",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"],
+      "settings": { "python.defaultInterpreterPath": "/usr/local/bin/python" }
+    },
+    "codespaces": {
+      "openFiles": ["table-formats/labs/README.md", "table-formats/labs/lab0_first_table.py"]
+    }
+  }
+}
