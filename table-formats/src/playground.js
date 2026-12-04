@@ -201,8 +201,8 @@ export function createPlayground(el, opts = {}) {
       <div class="pg-actions">${only.map(btn).join("")}</div>
       ${compact || s.steps.length < 2 ? "" : slider()}
       <div class="fmts">${FORMATS.map(column).join("")}</div>
-      ${compact ? "" : `<div class="legend ft-legend"><span><i class="lg fresh"></i>Written by the last action</span><span><i class="lg live"></i>Part of the table now</span><span><i class="lg old"></i>On disk, not in the current version</span><span><i class="lg gone"></i>Deleted by the last action</span></div>
-      <div class="viewer-slot">${viewer()}</div>`}`;
+      ${compact ? "" : `<div class="legend ft-legend"><span><i class="lg fresh"></i>Written by the last action</span><span><i class="lg live"></i>Part of the table now</span><span><i class="lg old"></i>On disk, not in the current version</span><span><i class="lg gone"></i>Deleted by the last action</span></div>`}
+      <div class="viewer-slot">${viewer()}</div>`;
   }
 
   el.onclick = (e) => {
@@ -213,7 +213,7 @@ export function createPlayground(el, opts = {}) {
     if (b.dataset.file) {
       s.file = s.file?.path === b.dataset.file && s.file.f === b.dataset.f ? null : { f: b.dataset.f, path: b.dataset.file };
       paint();
-      if (!compact && s.file) el.querySelector(".viewer")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (s.file) el.querySelector(".viewer")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       return;
     }
     if (b.dataset.step) return goTo(Number(b.dataset.step));
