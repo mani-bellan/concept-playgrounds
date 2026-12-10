@@ -20,6 +20,7 @@ import { labs } from "../src/labs-data.js";
 import { MAX_SCORE, BADGES, incidentPoints } from "../src/progress.js";
 import { rounds, makeRound, dailyRound, dayNumber, grade, shareText, OPS } from "../src/puzzle.js";
 import { playWeek, BUDGET } from "../src/tycoon.js";
+import { flow, FLOW_OPS } from "../src/flows.js";
 
 const byId = Object.fromEntries(incidents.map((c) => [c.id, c]));
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -443,6 +444,31 @@ test("Lake tycoon: copy-on-write blows the budget, uncompacted merge-on-read is 
   }
   // A nightly compaction can't keep up with Thursday's flash sale in Iceberg, whose readers also open delete files.
   assert.equal(playWeek("iceberg", "mor", plan("nightly", () => false)).g.ledger[3].slaOk, false);
+});
+
+test("write flows: every file a write produces appears in exactly one step, ending in the format's one commit point", () => {
+  for (const f of FORMATS)
+    for (const m of ["cow", "mor"])
+      for (const o of Object.keys(FLOW_OPS)) {
+        const { t, steps } = flow(f, m, o);
+        const ref = createTable(f, m);
+        const written = ref.apply(FLOW_OPS[o].op).written;
+        const shown = steps.flatMap((s) => s.writes ?? []).map((x) => x.path).filter((p) => p !== "catalog");
+        assert.deepEqual([...shown].sort(), [...written].sort(), `${f} ${m} ${o}: files`);
+        assert.deepEqual(steps.map((s) => !!s.commit), steps.map((_, i) => i === steps.length - 1), `${f} ${m} ${o}: the last step commits`);
+        const last = steps.at(-1).writes.map((x) => x.path);
+        if (f === "delta") assert.ok(last.includes(`_delta_log/${String(t.log.length - 1).padStart(20, "0")}.json`));
+        if (f === "iceberg") assert.deepEqual(last, ["catalog"]);
+        if (f === "hudi") assert.match(last[0], new RegExp(`^\\.hoodie/timeline/\\d{17}_\\d{17}\\.${m === "mor" ? "deltacommit" : "commit"}$`));
+        // Updates and deletes start by finding the data file that holds the row.
+        if (o !== "insert") {
+          const holder = steps[0].reads.at(-1).path;
+          assert.ok(ref.reg.get(holder).rows.some((r) => r.order_id === FLOW_OPS[o].row), `${f} ${m} ${o}: reads the file holding the row`);
+        }
+        const tags = steps.flatMap((s) => s.writes ?? []).map((x) => x.tag);
+        const side = { delta: "DV", iceberg: "DEL", hudi: "LOG" }[f];
+        assert.equal(tags.includes(side), m === "mor" && o !== "insert", `${f} ${m} ${o}: ${side} only for merge-on-read changes`);
+      }
 });
 
 test("scoring", () => {

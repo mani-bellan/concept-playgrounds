@@ -672,3 +672,41 @@ code { font: .9em var(--mono); padding: 1px 5px; border-radius: 3px; background:
   .week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pz-row .tile { font-size: 11px; }
 }
+
+/* Sandbox: write flows, one lane of steps per format joined by arrows. */
+.fl { display: grid; gap: 18px; margin-top: 10px; }
+.fl-lane { display: grid; gap: 6px; min-width: 0; }
+.fl-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; }
+.fl-head b { font: 600 17px/1.2 var(--serif); }
+.fl-steps { display: flex; align-items: stretch; min-width: 0; }
+.fl-step { flex: 1 1 0; min-width: 0; display: grid; align-content: start; gap: 3px; padding: 8px; border: 1.5px solid var(--line); border-radius: 3px; background: var(--panel); cursor: pointer; }
+.fl-step:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+.fl-step.todo { border-style: dashed; background: transparent; color: var(--mute); }
+.fl-step.now { border-color: var(--text); box-shadow: 3px 3px 0 color-mix(in srgb, var(--text) 15%, transparent); animation: rise .25s ease-out both; }
+.fl-step.sel { outline: 2px solid var(--fc); outline-offset: 1px; }
+.fl-step.commit:not(.todo) { border-color: var(--hi); }
+.fl-title { display: flex; gap: 6px; align-items: baseline; margin: 0 0 2px; font-weight: 600; font-size: 13px; line-height: 17px; }
+.fl-title b { flex: none; display: grid; place-items: center; width: 17px; height: 17px; border: 1.5px solid currentColor; font-size: 10px; }
+.fl-step.commit:not(.todo) .fl-title b { border-color: var(--hi); color: var(--hi-text); }
+.fl-file { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 1px 3px; border: 0; border-radius: 2px; background: none; cursor: pointer; text-align: left; font-size: 11px; color: var(--text); }
+.fl-file:hover { background: color-mix(in srgb, var(--line) 60%, transparent); }
+.fl-file.sel { box-shadow: inset 0 0 0 1.5px var(--hi); }
+.fl-file .num { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-file.read .num { color: var(--mute); }
+.fl-file.read .ft-tag { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.fl-file.house { opacity: .6; }
+.fl-stamp { justify-self: start; margin-top: 4px; font: 700 9px/1 var(--mono); letter-spacing: .06em; padding: 4px 6px; background: var(--hi); color: var(--hi-ink); transform: rotate(-2deg); }
+.fl-arrow { flex: 0 0 28px; align-self: center; height: 14px; }
+.fl-arrow line { stroke: var(--line); stroke-width: 2; }
+.fl-arrow path { fill: var(--line); }
+.fl-arrow.done line { stroke: var(--text); }
+.fl-arrow.done path { fill: var(--text); }
+.fl-arrow.flow line { stroke: var(--hi); stroke-dasharray: 4 3; animation: march .5s linear infinite; }
+.fl-arrow.flow path { fill: var(--hi); }
+@keyframes march { to { stroke-dashoffset: -7; } }
+.fl-say { margin: 0; font-size: 14px; color: var(--mute); min-height: 42px; max-width: 900px; text-wrap: pretty; }
+.fl-say b { color: var(--text); }
+@media (max-width: 720px) {
+  .fl-steps { flex-direction: column; }
+  .fl-arrow { flex-basis: 20px; width: 20px; align-self: flex-start; margin-left: 16px; transform: rotate(90deg); }
+}

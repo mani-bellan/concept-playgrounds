@@ -25,6 +25,15 @@ export function tag(format, f) {
   return ["·", "house"];
 }
 
+const table = (r) => `<div class="vt-wrap"><table class="vt num"><thead><tr>${r.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${r.data.map((d) => `<tr class="${d.gone ? "gone" : ""}">${d.cells.map((c) => `<td>${esc(String(c))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+// What's inside one file, with notes and a close button (data-act="close").
+export function fileView(format, t, path) {
+  const x = explain(t, path);
+  return `<div class="viewer"><div class="viewer-head"><span class="fmt-dot" style="--fc:var(--f-${format})"></span><b class="num">${esc(x.title)}</b><span class="hint-text small">${esc(x.kind ?? "")}</span><button class="icon-btn" data-act="close" aria-label="Close">✕</button></div>
+      ${x.blocks.map((b) => `<div class="vb">${b.label ? `<p class="small-label">${esc(b.label)}</p>` : ""}${b.code ? `<pre class="code">${esc(b.code)}</pre>` : ""}${b.rows ? table(b.rows) : ""}${b.note ? `<p class="vb-note">${b.note}</p>` : ""}</div>`).join("")}</div>`;
+}
+
 const LABEL = { live: "in the table", old: "kept for time travel", meta: "metadata", oldmeta: "older metadata", house: "housekeeping" };
 
 export function createPlayground(el, opts = {}) {
@@ -176,12 +185,8 @@ export function createPlayground(el, opts = {}) {
 
   function viewer() {
     if (!s.file) return `<p class="hint-text small viewer-empty">Click any file to see what's inside it.</p>`;
-    const x = explain(tables[s.file.f], s.file.path);
-    return `<div class="viewer"><div class="viewer-head"><span class="fmt-dot" style="--fc:var(--f-${s.file.f})"></span><b class="num">${esc(x.title)}</b><span class="hint-text small">${esc(x.kind ?? "")}</span><button class="icon-btn" data-act="close" aria-label="Close">✕</button></div>
-      ${x.blocks.map((b) => `<div class="vb">${b.label ? `<p class="small-label">${esc(b.label)}</p>` : ""}${b.code ? `<pre class="code">${esc(b.code)}</pre>` : ""}${b.rows ? table(b.rows) : ""}${b.note ? `<p class="vb-note">${b.note}</p>` : ""}</div>`).join("")}</div>`;
+    return fileView(s.file.f, tables[s.file.f], s.file.path);
   }
-
-  const table = (r) => `<div class="vt-wrap"><table class="vt num"><thead><tr>${r.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${r.data.map((d) => `<tr class="${d.gone ? "gone" : ""}">${d.cells.map((c) => `<td>${esc(String(c))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 
   function paint() {
     const rs = rows();
