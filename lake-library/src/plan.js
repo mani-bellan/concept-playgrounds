@@ -108,10 +108,9 @@ function paint(root) {
     <p class="plain">${esc(r.plain)}</p>
     <blockquote class="quip">“${esc(r.quote)}”<cite>the librarian</cite></blockquote>
     <div class="row">
-      <a class="btn" href="#room/${selected}">${r.open ? "Go inside" : "Peek inside"}</a>
+      <a class="btn" href="#room/${selected}">Go inside</a>
       <button class="btn ghost" id="next-room">Next: ${esc(t(rooms[next].name))}</button>
     </div>
-    ${r.open ? "" : `<p class="soon">This room is still being built.</p>`}
     <div class="legend">
       <div class="legend-t">${real() ? "What the story calls it" : "In this library"}</div>
       ${legend.map(([a, b]) => (real() ? `<div>${b} <b>=</b> ${a.toLowerCase()}</div>` : `<div>${a} <b>=</b> ${b}</div>`)).join("")}

@@ -1,5 +1,5 @@
 // Every piece of copy comes in pairs: [story, real]. The Story / Real names switch picks one.
-import { META, metadataLocation, twoWriters } from "./catalog.js";
+import { META, metadataLocation, twoWriters, requestPass, openFile, folder, annex, PASS_SECONDS } from "./catalog.js";
 
 export const ORDER = ["stacks", "desk", "reading", "vault", "annex", "map"];
 
@@ -8,13 +8,11 @@ export const rooms = {
     name: ["The stacks", "Object storage"], sub: ["loose pages, no librarian", "Parquet files in S3"],
     plain: "A data lake is a huge pile of files in cloud storage. On their own, the files don’t know which table they belong to.",
     quote: "Twelve thousand pages and not one knows which book it’s from. Without me, “where is orders?” means guessing at folder names.",
-    open: true,
   },
   desk: {
     name: ["Front desk", "Table lookup"], sub: ["where every book is found", "name → current metadata"],
     plain: "The catalog keeps one entry per table. Each entry points to the file that describes the table’s current version.",
     quote: "Every book has one card, and every card names exactly one current edition. Change the card and you’ve changed the book.",
-    open: true,
   },
   reading: {
     name: ["Reading room", "Query engines"], sub: ["many readers, one question", "Iceberg REST protocol"],
@@ -35,7 +33,6 @@ export const rooms = {
     name: ["Map room", "Which catalog?"], sub: ["which librarian to hire", "Polaris, Unity, and more"],
     plain: "There are several catalogs to choose from. Apache Polaris and Unity Catalog are the two big open ones, and they differ in what they look after.",
     quote: "Every one of them would like my job. Come and read their references.",
-    open: true,
   },
 };
 
@@ -236,3 +233,135 @@ export const catalogs = {
     ["Iceberg REST catalog spec", "https://iceberg.apache.org/rest-catalog-spec/"],
   ],
 };
+
+/* ---------- The Reading room ---------- */
+const URI = "http://catalog:8181/api/catalog";
+export const engines = [
+  { id: "spark", name: "Spark", img: "assets/spark.webp", sub: ["batch jobs", "Spark SQL"],
+    ask: ["“Orders, please. I’ve a big batch job.”", `spark.sql.catalog.lake.type = rest\nspark.sql.catalog.lake.uri = ${URI}\nspark.sql.catalog.lake.warehouse = lake\n\nSELECT * FROM lake.sales.orders`] },
+  { id: "trino", name: "Trino", img: "assets/trino.webp", sub: ["dashboards", "Trino"],
+    ask: ["“Might I trouble you for sales.orders? A dashboard is waiting.”", `# etc/catalog/lake.properties\nconnector.name = iceberg\niceberg.catalog.type = rest\niceberg.rest-catalog.uri = ${URI}\niceberg.rest-catalog.warehouse = lake\niceberg.rest-catalog.vended-credentials-enabled = true\n\nSELECT * FROM lake.sales.orders`] },
+  { id: "duckdb", name: "DuckDB", img: "assets/duckdb.webp", sub: ["a laptop", "DuckDB"],
+    ask: ["“Orders! Quick, I’m on a laptop.”", `INSTALL iceberg; LOAD iceberg;\nATTACH 'lake' AS lake (\n  TYPE iceberg,\n  ENDPOINT '${URI}');\n\nSELECT * FROM lake.sales.orders;`] },
+];
+export const readingSteps = [
+  {
+    story: "Three patrons, three ways of talking. Spark wants a batch of orders, Trino wants them for a dashboard, DuckDB wants them on a laptop.",
+    real: "Spark, Trino, and DuckDB are each configured with their own syntax, but all three point at the same Iceberg REST catalog.",
+    guess: ["Guess: does each of them get its own copy of the orders book?", "Guess: does each engine get its own copy of the table?"],
+    show: "ask",
+    slip: `${c("# three configs, one address")}\n${URI}\n${c("# warehouse “lake” picks the catalog")}`,
+  },
+  {
+    story: "Underneath the manners, the librarian hears the same question three times: where is orders, and may I read it?",
+    real: "Each engine’s Iceberg REST client sends the same loadTable request, with the same access-delegation header.",
+    show: "request",
+    slip: `${k("GET")} /v1/lake/namespaces/sales/tables/orders\n${k("X-Iceberg-Access-Delegation")}: vended-credentials\n${c("# identical from Spark, Trino, and DuckDB")}`,
+  },
+  {
+    story: `So they all get the same card: edition ${w.final.version}, the one with Flink’s new orders and Spark’s refund fixes from the front desk.`,
+    real: `All three receive the same metadata location, ${META[w.final.version]}, the commit that landed after the two writers at the front desk.`,
+    guess: ["Answer: no copies. One book, one card, three readers.", "Answer: no. One table, one metadata file, three readers."],
+    show: "card",
+    slip: `${c("// 200 OK, three times")}\n${k('"metadata-location"')}:\n  "${metadataLocation(w.final.version)}"`,
+  },
+  {
+    story: `Each takes its own pass to the shelves and reads the same ${w.final.files.length} pages. DuckDB sees Flink’s new orders just like Trino does.`,
+    real: `Each engine reads the same ${w.final.files.length} data files straight from S3 with its own vended credentials. Nothing is copied or exported.`,
+    show: "files",
+    slip: `${c("# the files edition " + w.final.version + " lists")}\n${w.final.files.map((f) => "s3://lake/sales/orders/data/" + f).join("\n")}`,
+  },
+];
+export const readingFiles = w.final.files;
+
+/* ---------- The Vault ---------- */
+const sparkPass = requestPass("etl-spark", "sales.orders", 0);
+const file = (table) => folder(table) + "data/00000-a1.parquet";
+export const shelves = [
+  ["sales.orders", "Orders"], ["sales.customers", "Customers"], ["hr.salaries", "Salaries"],
+];
+export const vaultSteps = [
+  {
+    story: "Spark shows its stamped pass at the orders shelf. The gate swings open.",
+    real: "Spark reads the orders files with its vended credentials. They cover the table’s folder, so storage lets it in.",
+    guess: ["Guess: will the same pass open the salaries shelf?", "Guess: do these credentials work outside the table’s folder?"],
+    who: "spark", pass: "valid", gates: { "sales.orders": openFile(sparkPass, file("sales.orders"), 60) }, clock: "11:53",
+    slip: `${k("GET")} ${file("sales.orders")}\n${c("// 200 OK: credentials scoped to")}\n${c("//   " + sparkPass.prefix + "*")}`,
+  },
+  {
+    story: "Spark tries the same pass on the salaries shelf. The lock doesn’t budge: the pass names the orders shelf only.",
+    real: "The same credentials can’t read the salaries folder. Their policy only covers the orders table’s prefix.",
+    guess: ["Answer: no. A pass opens one shelf.", "Answer: no. Vended credentials are scoped to one table’s location."],
+    who: "spark", pass: "valid", gates: { "sales.orders": "ok", "hr.salaries": openFile(sparkPass, file("hr.salaries"), 120) }, clock: "11:54",
+    slip: `${k("GET")} ${file("hr.salaries")}\n${c("// 403 AccessDenied")}`,
+  },
+  {
+    story: "DuckDB asks the librarian for the salaries book. DuckDB isn’t on its list, so no pass is stamped at all.",
+    real: `bi-duckdb has no read grant on hr.salaries, so loadTable fails with ${requestPass("bi-duckdb", "hr.salaries").status} and no credentials are issued.`,
+    who: "duckdb", pass: "none", refused: true, gates: { "hr.salaries": "no-pass" }, clock: "11:58",
+    slip: `${k("GET")} /v1/lake/namespaces/hr/tables/salaries\n${c("// 403 Forbidden")}\n{ "error": { "type": ${k('"ForbiddenException"')}, "code": 403 } }`,
+  },
+  {
+    story: `${PASS_SECONDS / 60} minutes later, Spark’s pass has run out. The orders gate shuts until Spark fetches a fresh stamp from the desk.`,
+    real: `The credentials expire after ${PASS_SECONDS} seconds. Storage rejects them, and the engine asks the catalog again for fresh ones.`,
+    who: "spark", pass: "expired", gates: { "sales.orders": openFile(sparkPass, file("sales.orders"), PASS_SECONDS) }, clock: "12:08",
+    slip: `${k("GET")} ${file("sales.orders")}\n${c("// 400 ExpiredToken")}\n${c("# the engine loads the table again for new credentials")}`,
+  },
+  {
+    story: "Then a sneak with an old ring of bucket keys walks straight past the desk and opens the salaries shelf. The librarian’s rules only stop people who ask the librarian.",
+    real: "Long-lived bucket keys skip the catalog entirely: storage checks the keys, not the grants. Lock the bucket so only the catalog’s role can read it, and retire static keys.",
+    who: "sneak", pass: "none", gates: { "hr.salaries": openFile("bucket-keys", file("hr.salaries")) }, clock: "12:10",
+    slip: `aws s3 cp ${file("hr.salaries")} .   ${c("# old static keys")}\n${c("// 200 OK: no catalog involved")}\n${c("# fix: bucket policy allows only the catalog’s role;")}\n${c("#      revoke static access keys")}`,
+  },
+];
+export const vaultNote = "Polaris adds one more rule: each table’s files must sit in their own folder that matches its namespace. Otherwise a pass scoped to one table’s folder could open another table’s files.";
+export const vaultLabels = { spark: ["Spark", "etl-spark"], duckdb: ["DuckDB", "bi-duckdb"], sneak: ["A sneak", "static bucket keys"] };
+
+/* ---------- The Annex ---------- */
+const a = annex();
+export const annexRun = a;
+export const refNames = { main: ["Main", "main"], audit: ["Draft", "audit"], "eoy-2026": ["Year-end 2026", "eoy-2026"] };
+export const snapNames = { 7741: ["Today’s pages", "snapshot 7741"], 8120: ["With refund fixes", "snapshot 8120"] };
+export const annexSteps = [
+  {
+    story: "The orders book has one bookmark, Main, at today’s pages. Every reader follows Main.",
+    real: "sales.orders has one ref, main, pointing at snapshot 7741. Readers use main unless they ask for another ref.",
+    guess: ["Guess: if you make a draft copy to work on, are all the pages copied?", "Guess: does CREATE BRANCH copy data files?"],
+    state: a.states[0], reader: 7741,
+    slip: `SELECT * FROM lake.sales.orders   ${c("-- reads main")}`,
+  },
+  {
+    story: "You ask for a draft. The librarian adds a second bookmark, Draft, at the same page. Nothing is copied.",
+    real: "CREATE BRANCH adds a ref named audit at the same snapshot. No data files are written or copied.",
+    guess: ["Answer: no. A draft is just a second bookmark.", "Answer: no. A branch is just another named pointer."],
+    state: a.states[1], reader: 7741,
+    slip: "ALTER TABLE lake.sales.orders CREATE BRANCH audit",
+  },
+  {
+    story: "Spark writes the refund fixes into the draft. The Draft bookmark moves to the new pages; Main stays put, so readers see nothing yet.",
+    real: `Writing to branch_audit commits snapshot ${a.write.snapshot} on audit only. main still points at 7741.`,
+    state: a.states[2], reader: 7741,
+    slip: `INSERT INTO lake.sales.orders.branch_audit\n  SELECT * FROM refund_fixes`,
+  },
+  {
+    story: "Before anyone else sees it, you check the draft: the totals match finance. Trino’s dashboard still reads Main and shows yesterday’s numbers.",
+    real: "Checks read the branch while production keeps reading main. This is the write-audit-publish pattern.",
+    state: a.states[3], reader: 7741, checking: true,
+    slip: `SELECT sum(amount) FROM lake.sales.orders.branch_audit  ${c("-- the draft")}\nSELECT sum(amount) FROM lake.sales.orders                ${c("-- still main")}`,
+  },
+  {
+    story: "You publish. The librarian slides the Main bookmark forward to the draft’s pages, and every reader sees the fixes at once.",
+    real: `fast_forward moves main to audit’s snapshot ${a.publish.snapshot} in one commit. It works because main hasn’t moved since audit branched off it.`,
+    guess: ["Guess: what if someone changed the Main book while you worked on the draft?", "Guess: what if someone committed to main in the meantime?"],
+    state: a.states[4], reader: a.publish.snapshot,
+    slip: "CALL lake.system.fast_forward('sales.orders', 'main', 'audit')",
+  },
+  {
+    story: "For the year-end audit, you pin a tag on this page. A tag never moves, and the pages it marks are never thrown away.",
+    real: "CREATE TAG names snapshot 8120 for good. Snapshot expiry keeps every snapshot that a branch or tag still points at.",
+    guess: [`Answer: the librarian would refuse to slide Main (RETRY). You’d redo your fixes on top of the new Main first.`, `Answer: fast_forward is refused (${a.refused.status}) because main is no longer an ancestor of audit. Re-apply the changes on the new main first.`],
+    state: a.states[5], reader: a.publish.snapshot,
+    slip: "ALTER TABLE lake.sales.orders CREATE TAG `eoy-2026`\nSELECT * FROM lake.sales.orders VERSION AS OF 'eoy-2026'",
+  },
+];
+export const annexNote = "Iceberg branches belong to one table. Project Nessie branches a whole catalog, so you can change many tables on one branch and publish them together.";

@@ -1,12 +1,12 @@
-// Content checks: the catalog model behaves like a real compare-and-swap catalog, the scenes and the
-// Stacks are drawn from that model, every line has a story and a real-names version, and every
+// Content checks: the catalog model behaves like a real catalog (compare-and-swap commits, scoped
+// expiring passes, branches as pointers), the scenes are drawn from that model, every line has a story and a real-names version, and every
 // image the pages load exists.
 // Run with: node --test lake-library/tests/
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { createCatalog, loadTable, commit, twoWriters, stacks } from "../src/catalog.js";
-import { rooms, ORDER, scenes, labels, card, catalogs, stacksCopy, legend } from "../src/data.js";
+import { createCatalog, loadTable, commit, twoWriters, stacks, requestPass, openFile, PASS_SECONDS, annex } from "../src/catalog.js";
+import { rooms, ORDER, scenes, labels, card, catalogs, stacksCopy, legend, vaultSteps, annexSteps, readingSteps, engines } from "../src/data.js";
 
 const root = new URL("..", import.meta.url);
 
@@ -49,6 +49,33 @@ test("the Stacks answer is what the current edition lists, not what the folder h
   assert.equal(files.find((f) => f.file === "dec02/00000-c3.parquet").kind, "old");
 });
 
+test("a pass opens only its table's folder, only until it expires, and only for someone with a grant", () => {
+  const pass = requestPass("etl-spark", "sales.orders", 100);
+  assert.equal(openFile(pass, "s3://lake/sales/orders/data/a.parquet", 100), "ok");
+  assert.equal(openFile(pass, "s3://lake/sales/orders_archive/a.parquet", 100), "denied", "a prefix match must stop at the folder boundary");
+  assert.equal(openFile(pass, "s3://lake/hr/salaries/data/a.parquet", 100), "denied");
+  assert.equal(openFile(pass, "s3://lake/sales/orders/data/a.parquet", 100 + PASS_SECONDS - 1), "ok");
+  assert.equal(openFile(pass, "s3://lake/sales/orders/data/a.parquet", 100 + PASS_SECONDS), "expired");
+  assert.deepEqual(requestPass("bi-duckdb", "hr.salaries"), { ok: false, status: 403 });
+  assert.equal(openFile("bucket-keys", "s3://lake/hr/salaries/data/a.parquet"), "ok", "static keys bypass the catalog");
+});
+
+test("a branch is a second pointer: writing to it leaves main alone, and fast-forward works only if main hasn't moved", () => {
+  const { states, publish, refused } = annex();
+  const byLabel = Object.fromEntries(states.map((s) => [s.label, s]));
+  assert.deepEqual(byLabel.branch.snapshots, [7741], "creating a branch adds no snapshot");
+  assert.deepEqual(byLabel.write.refs, { main: 7741, audit: 8120 });
+  assert.deepEqual(publish, { ok: true, snapshot: 8120 });
+  assert.equal(byLabel.tag.refs["eoy-2026"], 8120);
+  assert.deepEqual(refused, { ok: false, status: 409 });
+});
+
+test("the Vault and Annex scenes show what the model does", () => {
+  assert.deepEqual(vaultSteps.map((s) => Object.values(s.gates).at(-1)), ["ok", "denied", "no-pass", "expired", "ok"]);
+  for (const st of annexSteps) assert.equal(st.reader, st.state.refs.main, "the reader always sees main");
+  assert.equal(readingSteps.at(-1).slip.split("\n").filter((l) => l.startsWith("s3://")).length, 6);
+});
+
 const isPair = (v) => Array.isArray(v) && v.length === 2 && v.every((x) => (typeof x === "string" && x.trim()) || typeof x === "function" || Array.isArray(x));
 
 test("every label has a story and a real-names version", () => {
@@ -62,12 +89,17 @@ test("every label has a story and a real-names version", () => {
     });
   }
   for (const row of catalogs.rows) for (const key of ["label", "polaris", "unity"]) assert.ok(isPair(row[key]), `${row.label[1]}.${key}`);
+  for (const e of engines) assert.ok(isPair(e.sub) && isPair(e.ask), e.id);
+  for (const st of [...readingSteps, ...vaultSteps, ...annexSteps]) {
+    assert.ok(st.story && st.real && st.slip);
+    if (st.guess) assert.ok(isPair(st.guess));
+  }
   assert.equal(legend.length, 6);
 });
 
 test("every image the pages load is in assets/", () => {
   const files = ["index.html", ...readdirSync(new URL("src/", root)).map((f) => `src/${f}`)];
   const refs = new Set(files.flatMap((f) => [...readFileSync(new URL(f, root), "utf8").matchAll(/assets\/[\w.-]+/g)].map((m) => m[0])));
-  assert.ok(refs.size >= 5);
+  assert.ok(refs.size >= 9);
   for (const ref of refs) assert.ok(existsSync(new URL(ref, root)), ref);
 });

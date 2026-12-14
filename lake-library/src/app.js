@@ -6,9 +6,12 @@ import { renderPlan } from "./plan.js";
 import { renderDesk } from "./desk.js";
 import { renderStacks } from "./stacks.js";
 import { renderMap } from "./maproom.js";
+import { renderReading } from "./reading.js";
+import { renderVault } from "./vault.js";
+import { renderAnnex } from "./annex.js";
 
 const $ = (sel) => document.querySelector(sel);
-const ROOMS = { stacks: renderStacks, desk: renderDesk, map: renderMap };
+const ROOMS = { stacks: renderStacks, desk: renderDesk, reading: renderReading, vault: renderVault, annex: renderAnnex, map: renderMap };
 
 function paintChrome() {
   document.querySelectorAll(".lever button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
@@ -33,10 +36,9 @@ function route() {
           <blockquote>“${esc(r.quote)}”</blockquote>
         </figure>
       </header>
-      ${ROOMS[id] ? "" : `<p class="plain lead">${esc(r.plain)}</p><p class="soon">This room is still being built. Come back soon; the librarian is dusting it.</p>`}
       <div id="room"></div>
       <footer class="room-foot"><a class="btn ghost" href="#room/${next}">Next: ${esc(t(rooms[next].name))} →</a></footer>`;
-    if (ROOMS[id]) ROOMS[id](main.querySelector("#room"), arg); // each open room writes its own opening sentence
+    ROOMS[id](main.querySelector("#room"), arg); // each room writes its own opening sentence
   } else {
     document.title = "Lake Library · How data catalogs work";
     main.innerHTML = `<div id="room"></div>`;

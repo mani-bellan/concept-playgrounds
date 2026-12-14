@@ -49,6 +49,75 @@ export function twoWriters() {
   return { base, flink, spark, retryBase, retry, final: loadTable(cat, "sales.orders") };
 }
 
+// The Vault: grants decide who gets a pass, and a pass opens one table's folder until it expires.
+export const GRANTS = { "etl-spark": ["sales.orders"], "bi-trino": ["sales.orders"], "bi-duckdb": ["sales.orders", "sales.customers"] };
+export const PASS_SECONDS = 900;
+export const folder = (table) => `s3://lake/${table.replace(".", "/")}/`;
+
+export function requestPass(principal, table, now = 0) {
+  if (!(GRANTS[principal] || []).includes(table)) return { ok: false, status: 403 };
+  return { ok: true, prefix: folder(table), expires: now + PASS_SECONDS };
+}
+
+// What storage says when someone opens a file with a pass (or with old long-lived bucket keys).
+export function openFile(key, path, now = 0) {
+  if (key === "bucket-keys") return "ok"; // storage can't tell who you are to the catalog
+  if (!key?.ok) return "no-pass";
+  if (now >= key.expires) return "expired";
+  return path.startsWith(key.prefix) ? "ok" : "denied";
+}
+
+// The Annex: branches are named pointers to snapshots inside one table.
+export function createRefs(snapshot) {
+  return { snapshots: { [snapshot]: { parent: null } }, refs: { main: snapshot } };
+}
+
+export function branch(t, name, from = "main") {
+  t.refs[name] = t.refs[from];
+}
+
+export function commitTo(t, ref, { base, snapshot }) {
+  if (t.refs[ref] !== base) return { ok: false, status: 409 };
+  t.snapshots[snapshot] = { parent: base };
+  t.refs[ref] = snapshot;
+  return { ok: true, snapshot };
+}
+
+function isAncestor(t, older, newer) {
+  for (let s = newer; s != null; s = t.snapshots[s].parent) if (s === older) return true;
+  return false;
+}
+
+// Move `ref` forward to `to`'s snapshot, only if `ref` hasn't moved since `to` branched off it.
+export function fastForward(t, ref, to) {
+  if (!isAncestor(t, t.refs[ref], t.refs[to])) return { ok: false, status: 409 };
+  t.refs[ref] = t.refs[to];
+  return { ok: true, snapshot: t.refs[ref] };
+}
+
+// The Annex scene: fix refunds on a branch, check them, publish with a fast-forward, and tag it.
+export function annex() {
+  const t = createRefs(7741);
+  const states = [];
+  const snap = (label) => states.push({ label, refs: { ...t.refs }, snapshots: Object.keys(t.snapshots).map(Number) });
+  snap("start");
+  branch(t, "audit");
+  snap("branch");
+  const write = commitTo(t, "audit", { base: 7741, snapshot: 8120 });
+  snap("write");
+  snap("check");
+  const publish = fastForward(t, "main", "audit");
+  snap("publish");
+  t.refs["eoy-2026"] = t.refs.main; // a tag: a pointer that never moves
+  snap("tag");
+  // Had someone committed to main meanwhile, the fast-forward would be refused.
+  const u = createRefs(7741);
+  branch(u, "audit");
+  commitTo(u, "audit", { base: 7741, snapshot: 8120 });
+  commitTo(u, "main", { base: 7741, snapshot: 7902 });
+  return { states, write, publish, refused: fastForward(u, "main", "audit") };
+}
+
 // The Stacks: what a folder listing shows versus what the current edition lists.
 export const ORPHAN = "dec03/00007-f9.parquet"; // a write that crashed before it committed
 export function stacks() {
