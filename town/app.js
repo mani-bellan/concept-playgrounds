@@ -1,7 +1,7 @@
 import { stops, order, connectedLabs } from "./stops.js";
 import { labs, lab } from "./labs.js";
 import { mount } from "./ops.js";
-import { pipeline } from "./pipeline.js";
+import { sim, liveView, freeze } from "./live.js";
 
 Object.assign(labs, connectedLabs);
 const $ = (selector) => document.querySelector(selector);
@@ -79,7 +79,8 @@ function map() {
     <div class="meter">${stops.map((s) => `<i class="${done(s.id) ? "filled" : ""}"></i>`).join("")}</div>
     <a class="action" href="#${next?.id || "passport"}">${!next ? "View passport" : stamps() ? "Continue journey" : "Start journey"} <span>→</span></a>
     <button id="tour">▶ Watch the order travel</button>
-  </aside><section class="town" aria-label="Explore DataTown">${stops.map((s) => `<a class="building ${s === next ? "next" : ""} ${done(s.id) ? "complete" : ""}" style="${locationStyle(s)}" href="#${s.id}"><span><b>${done(s.id) ? "✓" : s.index + 1}</b>${title(s)}</span></a>`).join("")}</section></div>`;
+  </aside><div class="district"><div id="live"></div><section class="town" aria-label="Explore DataTown">${stops.map((s) => `<a class="building ${s === next ? "next" : ""} ${done(s.id) ? "complete" : ""}" style="${locationStyle(s)}" href="#${s.id}"><span><b>${done(s.id) ? "✓" : s.index + 1}</b>${title(s)}</span></a>`).join("")}</section></div></div>`;
+  liveView($("#live"), title);
   $("#tour").onclick = tour;
   document.querySelectorAll(".switch button").forEach(
     (button, i) =>
@@ -95,6 +96,9 @@ function map() {
 }
 
 function tour() {
+  freeze();
+  $("#live").hidden = true;
+  $(".town").classList.add("guided");
   const { id, city, status, amount } = current();
   const story = [
     `Priya orders a ₹${amount} pizza in ${city}. The shop saves ${id} and its receipt together.`,
@@ -164,8 +168,10 @@ function tour() {
 }
 
 function stopPage(s) {
+  const seen = sim.snapshot()[s.index].first;
   main.innerHTML = `<div class="lesson"><aside><a href="#map">← Town map</a>${portrait(s)}<div class="eyebrow">Stop ${s.index + 1} of 12 · ${state.engineering ? s.name : s.tech}</div><h1>${title(s)}</h1><p>${s.intro}</p>${ticket()}
-    ${s.url ? `<a class="extra" href="#play/${s.id}">Open full playground ↗</a><small>Practice with its own examples</small>` : ""}</aside>
+    <small class="receipt-note">Practice with checkout v${sim.order.version}. ${seen === sim.order ? "This stop has caught up." : seen ? `The live stop still has v${seen.version}.` : "The live order hasn’t reached this stop yet."}</small>
+    ${s.url ? `<a class="extra" href="#play/${s.id}">Open full playground ↗</a>` : ""}</aside>
     <section class="card"><div id="exercise"></div><div class="line finish"></div></section></div>`;
   function footer() {
     const next = stops[s.index + 1] || stops.find((t) => !done(t.id));
@@ -173,7 +179,7 @@ function stopPage(s) {
       `<strong>${done(s.id) ? "✓ Stamp earned" : "Solve to earn a stamp"}</strong><a class="${done(s.id) ? "action" : "extra"}" href="#${next?.id || "passport"}">${next ? title(next) : "Passport"} →</a>`;
   }
   footer();
-  lab($("#exercise"), s.id, current(), () => {
+  lab($("#exercise"), s.id, sim.order, () => {
     award(s.id);
     footer();
   });
@@ -191,9 +197,7 @@ function passport() {
 }
 
 let timer;
-const sim = pipeline();
 sim.submit(current(), 1);
-let failed = "";
 function sandbox() {
   main.innerHTML = `<div class="page"><div class="eyebrow">Order sandbox</div><h1>Run the pipeline</h1>
     <p>Send an update to Priya’s order or create 10,000 matching orders (QB-1042 to QB-11041). Each tick moves one batch per service. Watch what happens if Spark stops.</p>
@@ -208,31 +212,10 @@ function sandbox() {
       )
       .join("")}
     <button class="action" value="1">Send QB-1042</button><button class="extra" value="10000">Send 10,000</button></form>
-    <div id="flow"></div><div class="tools"><button class="action" id="play">Play</button><button id="step">Step →</button><button id="fault"></button><button id="replay">Replay last batch</button></div>
+    <div id="live"></div><div id="flow"></div>
     <p>Send changes to use them across the <a href="#map">town map ↗</a>. Each stage shows the latest version it has seen for QB-1042. Revenue counts delivered orders once per ID. Try replaying a batch to check for double counting.</p></div>`;
-  function draw() {
-    const rows = sim.snapshot();
-    $("#flow").innerHTML = rows
-      .map(
-        ({ name, pending, count, first, revenue }) =>
-          `<div class="card ${failed === name ? "fault" : ""}"><div class="eyebrow">${name}</div><h2>${count.toLocaleString("en-IN")} ${count === 1 ? "order" : "orders"}</h2>₹${revenue.toLocaleString("en-IN")} net<p>${first ? `v${first.version} · ${first.city}<br>${first.status} · ₹${first.amount}` : "Awaiting QB-1042"}</p><strong>${failed === name ? "Offline · " : ""}${pending} queued</strong></div>`,
-      )
-      .join("");
-    $("#fault").textContent = failed ? "Repair Spark" : "Stop Spark";
-    const moving = rows.some((row) => row.pending && row.name !== failed);
-    if (!moving) pause();
-    $("#step").disabled = $("#play").disabled = !moving;
-  }
-  function pause() {
-    clearInterval(timer);
-    timer = null;
-    $("#play").textContent = "Play";
-  }
-  function step() {
-    sim.tick(failed);
-    draw();
-  }
-  $("form").onsubmit = (e) => {
+  const draw = liveView($("#live"), title, true);
+  $("form.card").onsubmit = (e) => {
     e.preventDefault();
     for (const [key, value] of new FormData(e.target))
       state[key] = Number(value);
@@ -240,26 +223,9 @@ function sandbox() {
     sim.submit(current(), Number(e.submitter.value));
     draw();
   };
-  $("#fault").onclick = () => {
-    failed = failed ? "" : "Spark";
-    draw();
-  };
-  $("#step").onclick = () => {
-    pause();
-    step();
-  };
-  $("#play").onclick = () => {
-    if (timer) return pause();
-    $("#play").textContent = "Pause";
-    timer = setInterval(step, 850);
-  };
-  $("#replay").onclick = () => {
-    sim.replay();
-    draw();
-  };
-  draw();
 }
 function route() {
+  freeze();
   clearInterval(timer);
   timer = null;
   const [page, id] = location.hash.slice(1).split("/");
@@ -274,7 +240,13 @@ function route() {
   document.title = `${s ? title(s) : page === "passport" ? "Passport" : pages[page] || pages.map} · DataTown`;
   main.replaceChildren();
   if (page === "play" && s?.url) {
-    main.innerHTML = `<div class="frame"><a href="#${s.id}">← Return to ${s.name} · ${order.id}</a><iframe src="${s.url}" title="${s.tech} playground"></iframe></div>`;
+    const receipt = sim.order;
+    main.innerHTML = `<div class="frame"><div class="crumb"><a href="#${s.id}">← ${title(s)}</a><span>${receipt.id} · ${receipt.city} · ₹${receipt.amount} · ${receipt.status}</span><a href="#${stops[s.index + 1].id}">Next: ${title(stops[s.index + 1])} →</a></div></div>`;
+    const frame = document.createElement("iframe");
+    frame.title = `${s.tech} playground`;
+    frame.townOrder = Object.freeze({ ...receipt });
+    frame.src = s.url;
+    $(".frame").append(frame);
   } else if (s) stopPage(s);
   else if (page === "passport") passport();
   else if (page === "sandbox") sandbox();

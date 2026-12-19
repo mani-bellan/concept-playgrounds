@@ -41,18 +41,19 @@ export const sameRecipe = (a, b) => Object.keys(b).every((k) => Boolean(a[k]) ==
 export function buildContribution(order, d) {
   if (d.test && order.test) return 0;
   if (d.staff && order.staff) return 0;
-  if (d.net && order.refunded) return 0;
+  if (d.net && (order.refunded || order.cancelled)) return 0;
   if (d.localTz && order.lateTz) return 0; // already April in company time
   return order.amount * (d.grain ? order.items : 1);
 }
 export const buildTotal = (orders, d) => orders.reduce((n, o) => n + buildContribution(o, d), 0);
 
 // The dbt MetricFlow YAML (dbt 1.12 style) for a Build a metric definition.
-export function toMetricFlow(d) {
+export function toMetricFlow(d, includeCancellations = false) {
   const model = d.grain ? "order_items" : "orders";
   const time = d.localTz ? "ordered_at_local" : "ordered_at_utc";
   const filters = [
     d.net && `{{ Dimension('order__status') }} != 'refunded'`,
+    d.net && includeCancellations && `{{ Dimension('order__status') }} != 'cancelled'`,
     d.test && `{{ Dimension('order__is_test') }} = false`,
     d.staff && `{{ Dimension('order__is_staff') }} = false`,
   ].filter(Boolean);

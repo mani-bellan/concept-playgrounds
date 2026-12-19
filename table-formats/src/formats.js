@@ -10,7 +10,7 @@
 export const FORMATS = ["delta", "iceberg", "hudi"];
 export const NAMES = { delta: "Delta Lake", iceberg: "Apache Iceberg", hudi: "Apache Hudi" };
 export const COLS = ["order_id", "customer", "amount", "status", "order_date"];
-export const TYPES = { order_id: "string", customer: "string", amount: "double", status: "string", order_date: "string", tip: "double", order_month: "string" };
+export const TYPES = { order_id: "string", customer: "string", amount: "double", status: "string", order_date: "string", tip: "double", order_month: "string", city: "string", item: "string", restaurant: "string" };
 export const SEED_ROWS = [
   { order_id: "o-1001", customer: "ana", amount: 180, status: "placed", order_date: "2026-12-01" },
   { order_id: "o-1002", customer: "ravi", amount: 240, status: "placed", order_date: "2026-12-01" },
@@ -84,7 +84,7 @@ class Table {
   constructor(format, mode, opts, seed) {
     this.format = format;
     this.mode = mode;
-    this.cols = [...COLS];
+    this.cols = [...COLS, ...(opts.extraCols ?? [])];
     this.by = "day"; // partition by order_date (day) or by month
     this.clock = T0;
     this.ids = new Ids(seed);

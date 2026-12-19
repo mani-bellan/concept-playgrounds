@@ -1,6 +1,32 @@
 // Example worlds for the sandbox and the Detective levels.
 // Positions are in the graph's 800 x 500 coordinate space.
 
+export function orderWorld({ id, customer, city, amount, status, item, restaurant }) {
+  const price = `₹${amount}`;
+  return {
+    world: {
+      classes: ["Customer", "Order"],
+      individuals: [customer, id, city, price, status, item, restaurant],
+      properties: [
+        { id: "places", domain: "Customer", range: "Order" },
+        { id: "destination" }, { id: "amount" }, { id: "status" }, { id: "includes" }, { id: "from" },
+      ],
+      facts: [
+        { s: customer, p: "places", o: id },
+        { s: id, p: "destination", o: city },
+        { s: id, p: "amount", o: price },
+        { s: id, p: "status", o: status },
+        { s: id, p: "includes", o: item },
+        { s: id, p: "from", o: restaurant },
+      ],
+    },
+    positions: {
+      Customer: [120, 55], Order: [390, 55], [customer]: [105, 235], [id]: [390, 235],
+      [city]: [680, 65], [restaurant]: [680, 235], [item]: [670, 430], [price]: [390, 445], [status]: [115, 430],
+    },
+  };
+}
+
 export const presets = {
   pets: {
     name: "Pets",

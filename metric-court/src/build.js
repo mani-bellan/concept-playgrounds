@@ -1,11 +1,11 @@
 // Build a metric: answer the four questions, match Finance, publish, export.
-import { build } from "./data.js";
+import { build, townRow } from "./data.js";
 import { buildContribution, buildTotal, toMetricFlow, moneyFormatter } from "./metrics.js";
 import { progress, publishBuild } from "./progress.js";
 import { tick } from "./ui.js";
 
 const $ = (sel) => document.querySelector(sel);
-const money = moneyFormatter();
+const money = moneyFormatter(townRow ? "en-IN" : undefined);
 const finance = build.dashboards.find((d) => d.key === "finance");
 // Someone who already published sees their published (Finance) recipe.
 let published = progress.built;
@@ -14,6 +14,7 @@ let shown = buildTotal(build.orders, def);
 let tab = "orders";
 
 const matchesFinance = () => Object.keys(finance.recipe).every((k) => Number(def[k]) === Number(finance.recipe[k]));
+const exportYaml = () => toMetricFlow(def, !!townRow);
 
 export function renderBuild() {
   const root = $("#view-build");
@@ -23,7 +24,7 @@ export function renderBuild() {
     <div class="page-head">
       <p class="kicker">Build a metric</p>
       <h1 class="h1-sm">Write the revenue recipe once. <span class="hi">Watch every dashboard agree.</span></h1>
-      <p class="lede">These ten March orders hide every trap from the cases. Answer the four questions to define revenue the way Finance does, then publish it to the semantic layer.</p>
+      <p class="lede">${townRow ? "Add your QuickBite receipt to ten March orders." : "These ten March orders hide every trap from the cases."} Answer the four questions to define revenue the way Finance does, then publish it to the semantic layer.</p>
     </div>
     <section class="scene">
       <div class="boards" style="--n:4">${build.dashboards
@@ -32,6 +33,7 @@ export function renderBuild() {
           return `<div class="board${published ? " matched" : ""}"><div class="lab">${d.label}${published ? ' <span class="tick">✓</span>' : ""}</div><div class="val num" data-dash="${d.key}">${money(v)}</div><div class="sub">${published ? "Reads the shared metric" : "Own SQL"}</div></div>`;
         })
         .join("")}<div class="board you${ok ? " ok" : ""}"><div class="lab">Your definition</div><div class="val num" id="build-yours">${money(shown)}</div><div class="sub">${ok ? "Matches Finance" : "Keep going"}</div></div></div>
+      ${townRow ? `<p class="hint-text" id="town-order" aria-live="polite"><strong>${townRow.id} · ${townRow.customer} · ${townRow.note} · ${money(townRow.amount)}</strong><br>Your recipe counts ${money(buildContribution(townRow, def))}. Finance counts ${money(buildContribution(townRow, finance.recipe))} because only delivered orders count toward net revenue.</p>` : ""}
       <div class="court build-court">
         <div class="questions">${build.questions.map(questionHtml).join("")}
           <button class="btn publish${published ? " done" : ""}" id="publish" ${ok && !published ? "" : "disabled"}>${published ? "Published to the semantic layer" : "Publish to the semantic layer"}</button>
@@ -42,7 +44,7 @@ export function renderBuild() {
             <button role="tab" data-tab="orders" aria-selected="${tab === "orders"}">Orders</button>
             <button role="tab" data-tab="yaml" aria-selected="${tab === "yaml"}">Export: dbt MetricFlow</button>
           </div>
-          ${tab === "orders" ? ordersHtml() : `<pre class="yaml">${toMetricFlow(def).replace(/</g, "&lt;")}</pre><button class="btn ghost small" id="copy-yaml">Copy YAML</button>`}
+          ${tab === "orders" ? ordersHtml() : `<pre class="yaml">${exportYaml().replace(/</g, "&lt;")}</pre><button class="btn ghost small" id="copy-yaml">Copy YAML</button>`}
         </div>
       </div>
       ${published ? `<div class="verdict"><span class="stamp slam">SEMANTIC LAYER: LIVE</span><span>One definition. Every dashboard shows ${money(total)}.</span></div>
@@ -79,7 +81,7 @@ function onClick(e) {
     tab = t.dataset.tab;
     return renderBuild();
   }
-  if (e.target.closest("#copy-yaml")) return navigator.clipboard?.writeText(toMetricFlow(def));
+  if (e.target.closest("#copy-yaml")) return navigator.clipboard?.writeText(exportYaml());
   if (e.target.closest("#publish")) {
     published = true;
     publishBuild();
@@ -95,4 +97,3 @@ function onClick(e) {
   const sel = c ? `[data-check="${c.dataset.check}"]` : `[data-key="${ch.dataset.key}"][data-i="${ch.dataset.i}"]`;
   $(`#view-build ${sel}`)?.focus();
 }
-

@@ -2,7 +2,9 @@
 
 Small interactive apps that teach a technical concept by letting you play with it.
 
-**[DataTown](index.html)** connects all five playgrounds. Follow QuickBite order QB-1042 through 12 experiments, run the pipeline, investigate three incidents and manage the data team for a week. The five full playgrounds open inside the town with their own examples and progress. DataTown saves its passport, order preferences and challenges in this browser. Reload to restart the live pipeline with the selected order.
+**[DataTown](index.html)** connects all five playgrounds. Follow QuickBite order QB-1042 through 12 experiments, investigate three incidents and manage the data team for a week. Change Priya’s receipt in the sandbox to use it in each full playground. Playground experiments use a copy so they don’t change the live order. Standalone sites keep their original examples.
+
+The map and sandbox share a simulation. Click a parcel, stop Spark during the dinner rush or compare checkout and reported revenue at midnight. One tick advances 15 simulated minutes and moves up to one batch per stop. Lessons and the guided tour pause the simulation. Reload to start a fresh shift with the saved receipt, passport and challenge progress.
 
 Serve the repository root with `python3 -m http.server 8000` or deploy the root as a static site. No build or external services are required. Run `node --test town/tests/*.test.mjs` with Node 22.18+ to check the simulations.
 

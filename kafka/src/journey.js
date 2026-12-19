@@ -12,7 +12,8 @@ const n = (x) => x.toLocaleString("en-US");
 const STEPS = ["Ready", "Produce", "Pick a partition", "Append to the log", "Deliver to a consumer", "Commit the offset"];
 
 export function createJourney(el) {
-  const s = { partitions: 3, consumers: 2, keyMode: "order", custom: "o-1042", step: 0, guess: null, playing: false };
+  const townOrder = typeof window !== "undefined" && window.frameElement?.townOrder;
+  const s = { partitions: 3, consumers: 2, keyMode: "order", custom: townOrder?.id ?? "o-1042", step: 0, guess: null, playing: false };
   let ends, committed, nextId, rr, msg, timer;
 
   const newTopic = () => {
@@ -21,6 +22,10 @@ export function createJourney(el) {
     rr = 0;
   };
   const newMsg = () => {
+    if (townOrder) {
+      msg = { ...townOrder, dish: townOrder.item, spread: null };
+      return;
+    }
     const [dish, amount] = DISHES[nextId % DISHES.length];
     msg = { id: `o-${nextId}`, customer: CUSTOMERS[nextId % CUSTOMERS.length], dish, amount, spread: null };
   };
@@ -44,11 +49,11 @@ export function createJourney(el) {
     const off = ends[p];
     const owner = Object.entries(rangeAssign(s.partitions, members())).find(([, ps]) => ps.includes(p))[0];
     const keyArg = k == null ? "None" : `"${k}"`;
-    const value = `{"id": "${msg.id}", "customer": "${msg.customer}", "dish": "${msg.dish}", "amount": ${msg.amount}}`;
+    const value = townOrder ? JSON.stringify(townOrder) : `{"id": "${msg.id}", "customer": "${msg.customer}", "dish": "${msg.dish}", "amount": ${msg.amount}}`;
     switch (s.step) {
       case 0:
         return {
-          text: `The orders service has a new order, <b>${msg.id}</b>, to send to the <code>orders</code> topic. ${k == null ? "It has <b>no key</b>." : `Its key is <b class="num">${esc(k)}</b>.`} Press <b>Next</b> to follow it.`,
+          text: `The orders service has ${townOrder ? "a DataTown snapshot" : "a new order"}, <b>${esc(msg.id)}</b>, to send to the <code>orders</code> topic. ${k == null ? "It has <b>no key</b>." : `Its key is <b class="num">${esc(k)}</b>.`} Press <b>Next</b> to follow it.`,
           code: `order = ${value}`,
         };
       case 1:
@@ -72,11 +77,11 @@ export function createJourney(el) {
       case 4:
         return {
           text: `In group <code>kitchen-screen</code>, partition ${p} belongs to <b>${owner}</b>, so ${owner}'s next <code>poll()</code> returns this message. The consumer gets a copy; the message stays in the log for any other group.`,
-          code: `msg = consumer.poll(1.0)        # running as ${owner}\nprint(msg.partition(), msg.offset(), msg.key())   # ${p} ${off} ${keyArg}`,
+          code: `msg = consumer.poll(1.0)        # running as ${owner}\nprint(msg.partition(), msg.offset(), msg.key())   # ${p} ${off} ${keyArg}${townOrder ? `\nprint(msg.value().decode())   # ${value}` : ""}`,
         };
       default:
         return {
-          text: `After handling the order, ${owner} commits offset <b>${off + 1}</b>: the next one it wants from partition ${p}. If ${owner} restarts, it resumes there. Lag on partition ${p} is back to 0. Press <b>Send another</b> to follow the next order.`,
+          text: `After handling the order, ${owner} commits offset <b>${off + 1}</b>: the next one it wants from partition ${p}. If ${owner} restarts, it resumes there. Lag on partition ${p} is back to 0. ${townOrder ? `Press <b>Send again</b> to append another copy of ${esc(msg.id)}. The same key doesn't prevent duplicates.` : "Press <b>Send another</b> to follow the next order."}`,
           code: `consumer.commit(msg)   # saves offset ${off + 1} for partition ${p}`,
         };
     }
@@ -119,7 +124,7 @@ export function createJourney(el) {
         <p class="small-label">Producer</p>
         <div class="jy-card${s.step <= 1 ? " active" : ""}" data-spot="producer">
           <b>orders-service</b>
-          <dl class="jy-msg num"><dt>key</dt><dd>${k == null ? "none" : esc(k)}</dd><dt>value</dt><dd>${msg.id} · ${esc(msg.dish)} · ₹${msg.amount}</dd></dl>
+          <dl class="jy-msg num"><dt>key</dt><dd>${k == null ? "none" : esc(k)}</dd><dt>value</dt><dd>${esc(msg.id)} · ${esc(msg.dish)} · ₹${msg.amount}${townOrder ? `<br>${esc(msg.customer)} · ${esc(msg.city)} · ${esc(msg.status)}<br>${esc(msg.restaurant)}` : ""}</dd></dl>
         </div>
       </div>
       <div class="jy-col">
@@ -167,7 +172,7 @@ export function createJourney(el) {
       ${c.guess ? `<div class="jy-guess"><span class="small-label">Your guess</span>${Array.from({ length: s.partitions }, (_, i) => `<button class="opt small${s.guess === i ? " picked" : ""}" data-act="guess" data-arg="${i}">P${i}</button>`).join("")}</div>` : ""}
       <pre class="jy-code">${esc(c.code)}</pre>`;
     el.querySelector('[data-act="back"]').disabled = s.step === 0;
-    el.querySelector('[data-act="next"]').textContent = s.step === 5 ? "Send another →" : s.step === 0 ? "Next: send it →" : "Next →";
+    el.querySelector('[data-act="next"]').textContent = s.step === 5 ? (townOrder ? "Send again →" : "Send another →") : s.step === 0 ? "Next: send it →" : "Next →";
     el.querySelector('[data-act="play"]').textContent = s.playing ? "Pause" : "Play";
     requestAnimationFrame(moveToken);
   }
@@ -175,7 +180,7 @@ export function createJourney(el) {
   function controls() {
     return `
       <div class="controls wrap">
-        <div><span class="small-label">Key</span>${seg("jkey", [["order", "Order ID"], ["customer", "Customer ID"], ["none", "No key"], ["custom", "Type your own"]], s.keyMode)}</div>
+        <div><span class="small-label">Key</span>${seg("jkey", [["order", "Order ID"], ["customer", townOrder ? "Customer" : "Customer ID"], ["none", "No key"], ["custom", "Type your own"]], s.keyMode)}</div>
         ${s.keyMode === "custom" ? `<input class="jy-input num" value="${esc(s.custom)}" aria-label="Your key" maxlength="24" />` : ""}
         <div><span class="small-label">Partitions</span>${seg("jparts", [1, 2, 3, 4, 6].map((x) => [x, x]), s.partitions)}</div>
         <div class="stepper"><span class="small-label">Consumers</span><button class="icon-btn" data-act="cons" data-arg="-1" ${s.consumers <= 1 ? "disabled" : ""} aria-label="Fewer consumers">−</button><b class="num">${s.consumers}</b><button class="icon-btn" data-act="cons" data-arg="1" ${s.consumers >= 4 ? "disabled" : ""} aria-label="More consumers">+</button></div>

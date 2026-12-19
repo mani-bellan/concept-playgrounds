@@ -3,10 +3,11 @@ import { reason, explain, describe, relationLabel, toTurtle, fixes, fixOutcome }
 import { fixList, REASONER_NOTE } from "./detective.js";
 import { toR2RML, toMetricFlow } from "./export.js";
 import { createGraph, graphModel } from "./graph.js";
-import { presets, missions } from "./data.js";
+import { presets, missions, orderWorld } from "./data.js";
 import { sqlFor, sqlForContradiction, sqlToggle, sqlNote, sqlBlock } from "./sql.js";
 import { progress, save as saveProgress, award, toast, MISSION_POINTS } from "./progress.js";
 
+export const townOrder = window.frameElement?.townOrder;
 const STORE = "ontology-sandbox";
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -32,6 +33,7 @@ function load(preset) {
 }
 
 function save() {
+  if (townOrder) return; // All edits in the DataTown frame are temporary, even after switching templates.
   const { world, positions } = state;
   localStorage.setItem(STORE, JSON.stringify({ world, positions }));
 }
@@ -230,13 +232,15 @@ function deleteNode(id) {
 }
 
 export function initSandbox() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORE));
-    if (saved?.world) state = { ...saved, showInferred: false, selected: null, highlight: null };
-  } catch {}
-  if (!state) {
-    load("pets");
-    $('[data-preset="pets"]').classList.add("active");
+  if (!townOrder) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE));
+      if (saved?.world) state = { ...saved, showInferred: false, selected: null, highlight: null };
+    } catch {}
+    if (!state) {
+      load("pets");
+      $('[data-preset="pets"]').classList.add("active");
+    }
   }
 
   document.querySelectorAll("[data-preset]").forEach((b) =>
@@ -354,6 +358,16 @@ export function initSandbox() {
 
   document.addEventListener("sql-toggle", renderInsights);
 
+  if (townOrder) {
+    $("#town-session").hidden = false;
+    $("#town-reset").addEventListener("click", () => {
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+      state = { ...orderWorld(townOrder), showInferred: true, selected: null, highlight: { key: `${townOrder.customer}|type|Customer` } };
+      $('.subtab[data-sub="inferred"]').click();
+      update();
+    });
+    return $("#town-reset").click();
+  }
   update();
 }
 

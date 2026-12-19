@@ -4,6 +4,7 @@ import { META } from "./catalog.js";
 import { t, real } from "./ui.js";
 import { stepper } from "./stepper.js";
 
+const townOrder = typeof window !== "undefined" && window.frameElement?.townOrder;
 const view = { scene: "read", step: 0 };
 const IMG = { spark: "assets/spark.webp", flink: "assets/flink.webp" };
 
@@ -36,7 +37,8 @@ export function renderDesk(root, scene) {
     steps: s.steps,
     start: view.step,
     stage: STAGE,
-    card: `<div class="idx" data-k="idx"></div>`,
+    card: (townOrder && view.scene === "write" ? `<p class="aside" data-k="town-order" aria-live="polite"></p>` : "") +
+      `<div class="idx" data-k="idx"></div>`,
     note: s.note,
     paint,
   });
@@ -49,6 +51,15 @@ function paint(st, step, root) {
   const stage = $("stage");
   stage.dataset.scene = view.scene;
   stage.dataset.mode = real() ? "real" : "story";
+
+  if (W && townOrder) {
+    const { id, customer, city, amount, status } = townOrder;
+    const visibility = st.stampR === 200 ? `Spark’s retry keeps this order alongside fixes to other orders in edition ${st.cur}.`
+      : st.stampR === 409 ? `Spark’s rejected edit leaves this order visible in edition ${st.cur}.`
+      : st.stampL === 200 ? `Readers of edition ${st.cur} can now see this order.`
+      : `Flink has written the order, but readers of edition ${st.cur} can’t see it yet.`;
+    $("town-order").textContent = `${id} · ${customer} in ${city} · ₹${amount.toLocaleString("en-IN")} · ${status}. ${visibility}`;
+  }
 
   // The index card: the table's entry in the catalog.
   const [head, sub] = t(card.head);
@@ -75,7 +86,7 @@ function paint(st, step, root) {
   for (const [k, what, stamp, base] of [["slip-l", labels.flinkWhat, st.stampL, 42], ["slip-r", labels.sparkWhat, st.stampR, st.baseR]]) {
     const el = $(k);
     el.querySelector("b").textContent = t(labels.slip);
-    el.querySelector("span").textContent = t(what);
+    el.querySelector("span").textContent = W && townOrder && k === "slip-l" ? townOrder.id : t(what);
     el.querySelector(".base").textContent = real() ? `base: ${META[base]}` : `based on no. ${base}`;
     const s = el.querySelector(".stamp");
     s.className = "stamp" + (stamp ? (stamp === 409 ? " retry" : " ok") : "");

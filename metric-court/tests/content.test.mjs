@@ -91,6 +91,19 @@ test("Build a metric: dashboards differ, and only Finance's recipe matches Finan
   assert.match(yaml, /agg_time_dimension: ordered_at_local/);
 });
 
+test("DataTown adds one receipt to gross revenue and only delivered sales to Finance", async (t) => {
+  t.after(() => { delete globalThis.window; });
+  for (const status of ["Delivered", "Refunded", "Cancelled"]) {
+    const townOrder = Object.freeze({ id: "QB-1042", amount: 750, city: "Chennai", status, count: 100 });
+    globalThis.window = { frameElement: { townOrder } };
+    const { build: embedded } = await import(`../src/data.js?${status}`);
+    const totals = embedded.dashboards.map((d) => buildTotal(embedded.orders, d.recipe));
+    assert.deepEqual(totals, [3970, 5950, status === "Delivered" ? 3450 : 2700]);
+  }
+  assert.match(toMetricFlow({ net: 1 }, true), /!= 'cancelled'/);
+  assert.doesNotMatch(toMetricFlow({ net: 0 }, true), /cancelled/);
+});
+
 test("scoring and formats", () => {
   assert.equal(casePoints(true, 0), 3);
   assert.equal(casePoints(true, 1), 2);

@@ -1,5 +1,5 @@
 import { initNav, show } from "./nav.js";
-import { initSandbox } from "./sandbox.js";
+import { initSandbox, townOrder } from "./sandbox.js";
 import { initDetective } from "./detective.js";
 import { initProfile } from "./profile.js";
 import { initCourse } from "./course.js";
@@ -29,4 +29,5 @@ initProfile();
 initSandbox();
 initDetective();
 initCourse();
-show(["learn", "course", "sandbox", "detective"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "learn");
+const tab = townOrder ? "sandbox" : location.hash.slice(1);
+show(["learn", "course", "sandbox", "detective"].includes(tab) ? tab : "learn");

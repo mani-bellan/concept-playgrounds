@@ -362,8 +362,18 @@ export const cases = [
 
 // Build a metric: ten orders with everything that can go wrong at once.
 // items: rows this order becomes when joined to order_items.
+const townOrder = typeof window !== "undefined" && window.frameElement?.townOrder;
+// Add just this receipt, not the rest of its pipeline batch.
+export const townRow = townOrder && {
+  ...townOrder,
+  items: 1,
+  refunded: townOrder.status === "Refunded",
+  cancelled: townOrder.status === "Cancelled",
+  note: `${townOrder.city} · ${townOrder.status}`,
+};
 export const build = {
   orders: [
+    ...(townRow ? [townRow] : []),
     { id: "ORD-401", amount: 480, items: 2 },
     { id: "ORD-402", amount: 360, items: 1 },
     { id: "ORD-403", amount: 250, items: 3, refunded: true, note: "Refunded" },
@@ -376,7 +386,7 @@ export const build = {
     { id: "ORD-410", amount: 290, items: 1 },
   ],
   questions: [
-    { key: "net", q: "What do we count?", options: ["Every order's amount", "Amount after refunds"] },
+    { key: "net", q: "What do we count?", options: ["Every order's amount", townRow ? "Exclude refunds and cancellations" : "Amount after refunds"] },
     { key: "leaveOut", q: "What's left out?", checks: [["test", "Test orders"], ["staff", "Staff purchases"]] },
     { key: "grain", q: "Counted at what level?", options: ["One row per order (orders)", "One row per item (orders joined to items)"] },
     { key: "localTz", q: "Over what period?", options: ["March in UTC", "March in company time (Singapore)"] },

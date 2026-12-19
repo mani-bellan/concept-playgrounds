@@ -29,7 +29,7 @@ export const stops = [
     "Warehouse",
     "Table formats",
     "A table format tracks which files belong to each version. A refund changes an order, but yesterday’s report still needs the old version.",
-    "table-formats/#sandbox",
+    "table-formats/#sandbox/playground",
   ],
   [
     "catalog",
@@ -68,7 +68,7 @@ export const stops = [
     "Observatory",
     "Ontology",
     "An ontology describes things and their relationships. A reasoner can use a rule to discover a connection nobody wrote down.",
-    "ontology/#detective",
+    "ontology/#sandbox",
   ],
   [
     "ai",

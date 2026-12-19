@@ -3,8 +3,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { reason } from "../src/ontology.js";
-import { levels, missions } from "../src/data.js";
+import { levels, missions, orderWorld } from "../src/data.js";
 import { chapters } from "../src/chapters.js";
+
+test("DataTown infers customer and order from places, regardless of order status", () => {
+  for (const [city, amount, status] of [["Chennai", 500, "Delivered"], ["Delhi", 0, "Refunded"], ["Mumbai", 640, "Cancelled"]]) {
+    const snapshot = Object.freeze({ id: "QB-1042", customer: "Priya", item: "Margherita", restaurant: "Pizza Palace", city, amount, status });
+    const { world, positions } = orderWorld(snapshot);
+    const result = reason(world);
+    for (const name of [...world.classes, ...world.individuals]) assert.ok(positions[name]);
+    for (const value of [city, `₹${amount}`, status]) assert.ok(world.facts.some((f) => f.s === snapshot.id && f.o === value));
+    for (const key of ["Priya|type|Customer", "QB-1042|type|Order"]) {
+      assert.deepEqual(result.facts.get(key).from, ["Priya|places|QB-1042"]);
+    }
+    assert.ok(!missions.some((m) => m.done(world, result, true)));
+  }
+});
 
 test("every Detective answer is what the reasoner concludes", () => {
   for (const [i, level] of levels.entries()) {

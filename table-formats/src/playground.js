@@ -1,6 +1,6 @@
 // The side-by-side playground: one orders table in Delta, Iceberg, and Hudi. Every action runs on all
 // three, and each column shows the files on disk, what the action wrote, and what it deleted.
-import { createTable, FORMATS, NAMES } from "./formats.js";
+import { createTable, FORMATS, NAMES, SEED_ROWS } from "./formats.js";
 import { explain } from "./explain.js";
 import { esc, seg } from "./ui.js";
 
@@ -38,18 +38,27 @@ const LABEL = { live: "in the table", old: "kept for time travel", meta: "metada
 
 export function createPlayground(el, opts = {}) {
   const compact = !!opts.compact;
+  const townOrder = !compact && typeof window !== "undefined" ? window.frameElement?.townOrder : undefined;
+  let tableOpts;
+  if (townOrder) {
+    const { id, customer, amount, status, city, item, restaurant } = townOrder;
+    // Put the snapshot in an existing day so an update can also rewrite neighbouring rows.
+    const seed = SEED_ROWS.map((r) => ({ ...r, city: null, item: null, restaurant: null }));
+    seed.push({ order_id: id, customer, amount, status, order_date: "2026-12-02", city, item, restaurant });
+    tableOpts = { seed, extraCols: ["city", "item", "restaurant"] };
+  }
   // steps: one per action, with the version each format is at afterwards, for the shared time-travel slider.
   // at: the step being viewed, or null for now.
-  const s = { mode: opts.mode ?? "cow", house: false, selected: "o-1002", file: null, nextId: 1007, nextDay: 3, results: {}, steps: [], at: null };
+  const s = { mode: opts.mode ?? "cow", house: false, selected: null, file: null, nextId: 1007, nextDay: 3, results: {}, steps: [], at: null };
   let tables;
 
   const reset = () => {
-    tables = Object.fromEntries(FORMATS.map((f) => [f, createTable(f, s.mode)]));
+    tables = Object.fromEntries(FORMATS.map((f) => [f, createTable(f, s.mode, tableOpts)]));
     s.results = {};
     s.file = null;
     s.nextId = 1007;
     s.nextDay = 3;
-    s.selected = "o-1002";
+    s.selected = townOrder?.id ?? "o-1002";
     s.steps = [{ label: "Create the table", ids: latest() }];
     s.at = null;
   };
@@ -60,10 +69,8 @@ export function createPlayground(el, opts = {}) {
       const d = `2026-12-${String(s.nextDay++).padStart(2, "0")}`;
       return { type: "insert", rows: [0, 1].map((i) => ({ order_id: `o-${s.nextId++}`, customer: ["ana", "mei", "omar", "ravi"][(s.nextId + i) % 4], amount: 100 + ((s.nextId * 37) % 200), status: "placed", order_date: d })) };
     } },
-    update: { label: () => `Update ${s.selected}`, op: () => {
-      const r = rows().find((x) => x.order_id === s.selected);
-      return { type: "update", id: s.selected, set: { status: STATUSES[(STATUSES.indexOf(r.status) + 1) % STATUSES.length] } };
-    }, needs: "row" },
+    update: { label: () => `Update ${s.selected}${townOrder && s.selected === townOrder.id ? ` → ${nextStatus()}` : ""}`,
+      op: () => ({ type: "update", id: s.selected, set: { status: nextStatus() } }), needs: "row" },
     delete: { label: () => `Delete ${s.selected}`, op: () => ({ type: "delete", id: s.selected }), needs: "row", after: () => (s.selected = rows()[0]?.order_id) },
     merge: { label: () => "MERGE a CDC batch", op: () => {
       const r = rows().find((x) => x.order_id === s.selected) ?? rows()[0];
@@ -88,6 +95,12 @@ export function createPlayground(el, opts = {}) {
 
   function rows() {
     return tables.delta.rows();
+  }
+
+  function nextStatus() {
+    const r = rows().find((x) => x.order_id === s.selected);
+    if (townOrder && s.selected === townOrder.id) return r.status === "Delivered" ? "Refunded" : "Delivered";
+    return STATUSES[(STATUSES.indexOf(r.status) + 1) % STATUSES.length];
   }
 
   function run(name) {
@@ -144,9 +157,11 @@ export function createPlayground(el, opts = {}) {
     const res = s.results[f];
     const st = t.stats();
     const wrote = res?.ok ? res.written.filter((p) => s.house || t.status(t.reg.get(p)) !== "house") : [];
-    const sum = res ? (res.ok ? (res.noop ? "Nothing written" : `+${wrote.length} file${wrote.length === 1 ? "" : "s"}${res.deleted.length ? ` · −${res.deleted.length} deleted` : ""}`) : "Failed") : "Fresh table: 6 orders";
+    const sum = res ? (res.ok ? (res.noop ? "Nothing written" : `+${wrote.length} file${wrote.length === 1 ? "" : "s"}${res.deleted.length ? ` · −${res.deleted.length} deleted` : ""}`) : "Failed") : `Fresh table: ${t.rows().length} orders`;
+    const current = townOrder && s.at === null && t.rows().find((r) => r.order_id === townOrder.id);
     return `<section class="fmt" style="--fc:var(--f-${f})">
       <header class="fmt-head"><span class="fmt-dot"></span><b>${NAMES[f]}</b><span class="fmt-sum num${res && !res.ok ? " bad" : ""}">${sum}</span></header>
+      ${townOrder && s.at === null ? `<p class="fmt-note num"><b>${esc(townOrder.id)}</b> · ${current ? `${esc(current.status)} · ₹${current.amount}` : "Not in table"}</p>` : ""}
       ${res ? `<p class="fmt-note${res.ok ? "" : " bad"}">${res.ok ? res.note : esc(res.error)}</p>` : `<p class="fmt-note">${INTRO[f]}</p>`}
       ${s.at === null ? `<div class="ft" role="list">${tree(f)}</div>` : asOf(f)}
       ${compact ? "" : `<div class="fmt-foot"><span><b class="num">${st.filesOnDisk}</b> files on disk</span><span><b class="num">${st.readerFiles}</b> data files a full read opens</span></div>`}
@@ -202,7 +217,8 @@ export function createPlayground(el, opts = {}) {
         <button class="link-btn" data-act="reset">Start over</button>
       </div>
       <p class="hint-text small mode-note">${s.mode === "cow" ? "Copy-on-write: changing a row rewrites the file it lives in." : "Merge-on-read: changes are written on the side (Delta deletion vectors, Iceberg delete files, Hudi log files) and merged when you read."}</p>`}
-      <div class="pg-rows"><span class="small-label">orders · ${rs.length} rows · click one to pick it</span><div class="chips">${rs.map((r) => `<button class="row-chip${r.order_id === s.selected ? " sel" : ""}" data-row="${r.order_id}" title="${esc(JSON.stringify(r))}"><b class="num">${r.order_id}</b><span>${esc(r.status)} · ${r.order_date.slice(5)}</span></button>`).join("")}</div></div>
+      ${townOrder ? `<p class="mode-note"><b>DataTown snapshot · ${esc(townOrder.id)}</b> · ${esc(townOrder.customer)} in ${esc(townOrder.city)} · ${esc(townOrder.item)} from ${esc(townOrder.restaurant)} · ₹${townOrder.amount} · ${esc(townOrder.status)}. Changes here only affect the three tables below.</p>` : ""}
+      <div class="pg-rows"><span class="small-label">orders · ${rs.length} rows · click one to pick it</span><div class="chips">${rs.map((r) => `<button class="row-chip${r.order_id === s.selected ? " sel" : ""}" data-row="${r.order_id}" title="${esc(JSON.stringify(r)).replaceAll('"', '&quot;')}"><b class="num">${r.order_id}</b><span>${esc(r.status)} · ${r.order_date.slice(5)}</span></button>`).join("")}</div></div>
       <div class="pg-actions">${only.map(btn).join("")}</div>
       ${compact || s.steps.length < 2 ? "" : slider()}
       <div class="fmts">${FORMATS.map(column).join("")}</div>

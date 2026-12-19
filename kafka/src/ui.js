@@ -1,6 +1,6 @@
 // Small UI helpers shared by the views.
 
-export const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Animate a number in place so learners see it move.
 export function tick(el, from, to, fmt) {
