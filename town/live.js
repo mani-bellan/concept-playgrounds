@@ -2,6 +2,7 @@ import { pipeline } from "./pipeline.js";
 
 export const sim = pipeline();
 const money = (n) => `₹${n.toLocaleString("en-IN")}`;
+const history = [];
 let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let failed = "",
   speed = 1,
@@ -68,6 +69,14 @@ export function liveView(root, title, sandbox = false) {
     const night = hour < 6 || hour >= 18;
     const spark = rows.find((r) => r.id === "spark");
     const metrics = rows.find((r) => r.id === "metrics");
+    // A redraw or sandbox edit within one tick replaces that time sample.
+    if (history.at(-1)?.time === sim.minutes) history.pop();
+    history.push({
+      time: sim.minutes,
+      checkout: rows[0].revenue,
+      reported: metrics.revenue,
+    });
+    if (history.length > 25) history.shift();
     $("#time").textContent =
       `${night ? "☾" : "☀"} ${String(hour).padStart(2, "0")}:${String(sim.minutes % 60).padStart(2, "0")}`;
     $("#orders").textContent = rows[0].count.toLocaleString("en-IN");
@@ -117,6 +126,51 @@ export function liveView(root, title, sandbox = false) {
         card.lastElementChild.innerHTML = `<h2>${r.count.toLocaleString("en-IN")} ${r.count === 1 ? "order" : "orders"}</h2>${money(r.revenue)} net<p>${r.first ? `v${r.first.version} · ${r.first.city}<br>${r.first.status} · ₹${r.first.amount}` : "Awaiting QB-1042"}</p><strong>${failed === r.id ? "Offline · " : ""}${r.pending} queued</strong>`;
       }
       $("#traffic").checked = traffic;
+      return;
+    }
+    if (town.hidden) {
+      const diagram = document.querySelector("#diagram");
+      if (!diagram.hidden) {
+        if (!diagram.children.length)
+          diagram.innerHTML = rows
+            .map(
+              (r) =>
+                `<a href="#${r.id}" style="--x:${r.x};--y:${r.y}"><small>${String(r.index + 1).padStart(2, "0")} / ${r.name}</small><strong>${r.tech}</strong><span></span><code></code></a>`,
+            )
+            .join("");
+        for (const r of rows) {
+          const node = diagram.children[r.index];
+          const offline = failed === r.id;
+          node.className = offline ? "down" : r.pending ? "receiving" : "";
+          node.querySelector("span").textContent =
+            `${offline ? "Offline · " : ""}${r.pending} queued`;
+          node.querySelector("code").textContent = r.incoming
+            ? `→ ${r.incoming.id}`
+            : r.first
+              ? `✓ ${r.first.id} v${r.first.version}`
+              : "Waiting";
+        }
+      } else {
+        const max = Math.max(
+          1,
+          ...history.flatMap((h) => [h.checkout, h.reported]),
+        );
+        const series = (key) =>
+          history
+            .map(
+              (h, i) =>
+                `${history.length === 1 ? 600 : (600 * i) / (history.length - 1)},${150 - (140 * h[key]) / max}`,
+            )
+            .join(" ");
+        const gap = rows[0].revenue - metrics.revenue;
+        const monitor = document.querySelector("#monitor");
+        monitor.innerHTML = `<div class="totals"><div>Checkout<b>${money(rows[0].revenue)}</b></div><div>Reported<b>${money(metrics.revenue)}</b></div><div>Sales gap<b>${money(gap)}</b></div></div>
+          <svg viewBox="0 0 604 162" role="img" aria-label="Sales from zero to ${money(max)} over the last ${history.length - 1} ticks">
+          ${["checkout", "reported"].map((key) => `<polyline points="${series(key)}"/><circle cx="600" cy="${150 - (140 * history.at(-1)[key]) / max}" r="4"/>`).join("")}</svg>
+          <div class="line"><small>${(history.length - 1) * 15} min ago</small><small>Now</small></div>
+          <p>${gap ? `Reported sales are ${money(Math.abs(gap))} ${gap > 0 ? "below" : "above"} checkout.` : "Reported sales match checkout."} ${failed ? "Spark is offline. Earlier updates can still reach the Courthouse." : spark.pending > 1 ? "Spark is draining its queue, one batch per tick." : "Each update takes at least nine ticks to reach the Courthouse."}</p>
+          <strong>Queued batches by stage</strong><div class="queues">${rows.map((r) => `<div class="${r.id === failed ? "down" : r.pending ? "receiving" : ""}">${title(r)} <b>${r.pending}</b></div>`).join("")}</div>`;
+      }
       return;
     }
     town.classList.toggle("night", night);

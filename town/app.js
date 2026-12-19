@@ -17,7 +17,7 @@ const icons = {
 const icon = (id) =>
   `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[id]}"/></svg>`;
 const pages = {
-  map: "Town map",
+  map: "Digital Twin",
   sandbox: "Sandbox",
   incidents: "Incidents",
   company: "Run QuickBite",
@@ -68,20 +68,54 @@ const ticket =
   () => `<a class="ticket" href="#sandbox"><div class="line"><strong>QuickBite</strong><code>${order.id}</code></div>
   <div class="line"><span>1 × Margherita</span><strong>₹${current().amount}</strong></div>
   <div class="line"><span>Priya · ${current().city}</span><b>${current().status}</b></div></a>`;
+let view = "City";
 function map() {
   const next = stops.find((s) => !done(s.id));
   main.innerHTML = `<div class="home"><aside>
     <div class="switch"><button aria-pressed="${!state.engineering}">Story</button><button aria-pressed="${state.engineering}">Engineering</button></div>
     <h1>Follow the<br><em>pizza order.</em></h1>
-    <p>${state.engineering ? "Trace a transaction from checkout to an AI answer. Inspect the code at each stop." : "Where does your data go when you order a pizza? Follow Priya’s order through 12 stops in DataTown."}</p>
+    <p id="hint"></p>
     ${ticket()}
     <div class="line progress"><strong>Journey progress</strong><b>${stamps()} / 12</b></div>
     <div class="meter">${stops.map((s) => `<i class="${done(s.id) ? "filled" : ""}"></i>`).join("")}</div>
     <a class="action" href="#${next?.id || "passport"}">${!next ? "View passport" : stamps() ? "Continue journey" : "Start journey"} <span>→</span></a>
     <button id="tour">▶ Watch the order travel</button>
   </aside><div class="district"><div id="live"></div><section class="town" aria-label="Explore DataTown">${stops.map((s) => `<a class="building ${s === next ? "next" : ""} ${done(s.id) ? "complete" : ""}" style="${locationStyle(s)}" href="#${s.id}"><span><b>${done(s.id) ? "✓" : s.index + 1}</b>${title(s)}</span></a>`).join("")}</section></div></div>`;
-  liveView($("#live"), title);
-  $("#tour").onclick = tour;
+  $("#live").insertAdjacentHTML(
+    "beforebegin",
+    `<div class="lenses" role="group" aria-label="Digital Twin views">${["City", "Architecture", "Operations"].map((name, i) => `<button>${icon(["map", "sandbox", "company"][i])}${name}</button>`).join("")}</div>`,
+  );
+  $(".town").insertAdjacentHTML(
+    "afterend",
+    '<section id="diagram" aria-label="Pipeline architecture"></section><section id="monitor" aria-label="Live operations"></section>',
+  );
+  const draw = liveView($("#live"), title);
+  function select(name) {
+    view = name;
+    for (const button of document.querySelectorAll(".lenses button")) {
+      button.setAttribute("aria-pressed", button.textContent === view);
+      button.onclick = () => select(button.textContent);
+    }
+    $(".town").hidden = view !== "City";
+    $("#diagram").hidden = view !== "Architecture";
+    $("#monitor").hidden = view !== "Operations";
+    $("#hint").textContent = {
+      City: state.engineering
+        ? "Trace a transaction from checkout to an AI answer. Inspect the code at each stop."
+        : "Where does your data go when you order a pizza? Follow Priya’s order through 12 stops in DataTown.",
+      Architecture:
+        "Follow the arrows from checkout to AI. Stop Spark to see where updates pile up. Select a stage to explore it.",
+      Operations:
+        "Compare checkout sales with what the Courthouse reports. Stop Spark, watch the gap grow, then repair it.",
+    }[view];
+    draw();
+  }
+  select(view);
+  $("#tour").onclick = () => {
+    select("City");
+    $(".lenses").hidden = true;
+    tour();
+  };
   document.querySelectorAll(".switch button").forEach(
     (button, i) =>
       (button.onclick = () => {
