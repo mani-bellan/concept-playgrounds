@@ -4,12 +4,13 @@ import { pipeline } from "../pipeline.js";
 import { connectedLabs, order, stops } from "../stops.js";
 import { labs } from "../labs.js";
 
-test("each building has a playable mission, including all five full playgrounds", () => {
+test("each building has a playable mission and its own full playground", () => {
   assert.equal(stops.length, 12);
+  assert.equal(new Set(stops.map((s) => s.url.split("/")[0])).size, 12);
   for (const stop of stops) {
-    const mission = (stop.url ? connectedLabs : labs)[stop.id];
+    const mission = connectedLabs[stop.id] ?? labs[stop.id];
     assert.ok(mission, stop.id);
-    if (!stop.url) continue;
+    if (!connectedLabs[stop.id]) continue;
     for (const [a, b] of [
       [0, 0],
       [1, 0],

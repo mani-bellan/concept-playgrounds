@@ -171,7 +171,7 @@ function stopPage(s) {
   const seen = sim.snapshot()[s.index].first;
   main.innerHTML = `<div class="lesson"><aside><a href="#map">← Town map</a>${portrait(s)}<div class="eyebrow">Stop ${s.index + 1} of 12 · ${state.engineering ? s.name : s.tech}</div><h1>${title(s)}</h1><p>${s.intro}</p>${ticket()}
     <small class="receipt-note">Practice with checkout v${sim.order.version}. ${seen === sim.order ? "This stop has caught up." : seen ? `The live stop still has v${seen.version}.` : "The live order hasn’t reached this stop yet."}</small>
-    ${s.url ? `<a class="extra" href="#play/${s.id}">Open full playground ↗</a>` : ""}</aside>
+    <a class="extra" href="#play/${s.id}">Open full playground ↗</a></aside>
     <section class="card"><div id="exercise"></div><div class="line finish"></div></section></div>`;
   function footer() {
     const next = stops[s.index + 1] || stops.find((t) => !done(t.id));
@@ -239,9 +239,10 @@ function route() {
   passportLink();
   document.title = `${s ? title(s) : page === "passport" ? "Passport" : pages[page] || pages.map} · DataTown`;
   main.replaceChildren();
-  if (page === "play" && s?.url) {
+  if (page === "play" && s) {
     const receipt = sim.order;
-    main.innerHTML = `<div class="frame"><div class="crumb"><a href="#${s.id}">← ${title(s)}</a><span>${receipt.id} · ${receipt.city} · ₹${receipt.amount} · ${receipt.status}</span><a href="#${stops[s.index + 1].id}">Next: ${title(stops[s.index + 1])} →</a></div></div>`;
+    const next = stops[s.index + 1];
+    main.innerHTML = `<div class="frame"><div class="crumb"><a href="#${s.id}">← ${title(s)}</a><span>${receipt.id} · ${receipt.city} · ₹${receipt.amount} · ${receipt.status}</span><a href="#${next?.id ?? "passport"}">${next ? `Next: ${title(next)}` : "Passport"} →</a></div></div>`;
     const frame = document.createElement("iframe");
     frame.title = `${s.tech} playground`;
     frame.townOrder = Object.freeze({ ...receipt });

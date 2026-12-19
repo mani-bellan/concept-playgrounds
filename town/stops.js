@@ -4,12 +4,14 @@ export const stops = [
     "Pizza Palace",
     "Transactions",
     "When Priya pays for pizza, the kitchen needs an order and she needs a receipt. Can one survive without the other?",
+    "transactions/",
   ],
   [
     "cdc",
     "Photo Studio",
     "CDC",
     "Change data capture (CDC) reads the database’s change log. The studio takes a picture of each edit. What if the pictures arrive out of order?",
+    "cdc/",
   ],
   [
     "kafka",
@@ -23,6 +25,7 @@ export const stops = [
     "Factory",
     "Spark",
     "Spark splits the work across workers. A shuffle moves orders between them to group matching records. A busy city can leave one worker doing almost everything.",
+    "spark/",
   ],
   [
     "storage",
@@ -43,18 +46,21 @@ export const stops = [
     "Build Site",
     "Data modeling",
     "A sales fact records a purchase. Dimensions describe who bought it and where. Joining them at the wrong level can multiply the bill.",
+    "modeling/",
   ],
   [
     "scheduler",
     "Clock Tower",
     "Orchestration",
     "The clock tower schedules jobs. A dependency means one job needs another’s output before it can start.",
+    "orchestration/",
   ],
   [
     "quality",
     "Detective HQ",
     "Data quality",
     "A pipeline can finish successfully and still deliver bad numbers. Compare what left the shop with what reached the report.",
+    "quality/",
   ],
   [
     "metrics",
@@ -75,6 +81,7 @@ export const stops = [
     "Robot Lab",
     "Vector search",
     "Retrieval-augmented generation (RAG) looks up evidence before answering. Try a tiny search engine that represents words as numbers and quotes the result.",
+    "ai/",
   ],
 ].map(([id, name, tech, intro, url], index) => ({
   id,

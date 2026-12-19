@@ -1,0 +1,16 @@
+name: DataTown
+on:
+  push:
+    paths: ["town/**", "index.html", "workshop/**", "transactions/**", "cdc/**", "spark/**", "modeling/**", "orchestration/**", "quality/**", "ai/**", ".github/workflows/datatown.yml"]
+  pull_request:
+    paths: ["town/**", "index.html", "workshop/**", "transactions/**", "cdc/**", "spark/**", "modeling/**", "orchestration/**", "quality/**", "ai/**", ".github/workflows/datatown.yml"]
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test */tests/*.test.mjs
+      - run: node workshop/build.mjs && git diff --exit-code -- '*/index.html'
