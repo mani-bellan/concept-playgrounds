@@ -1,0 +1,80 @@
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  color: #192f40;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lab fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+
+.lab legend {
+  padding: 0 0 .35rem;
+  font-size: .88em;
+  font-weight: 700;
+}
+
+.lab button {
+  min-height: 42px;
+  min-width: 44px;
+  border: 1px solid #b7c8cf;
+  border-radius: .65rem;
+  background: white;
+  color: inherit;
+  padding: .5rem .85rem;
+  font: inherit;
+  font-size: .93em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lab button:hover { border-color: #fe6238; }
+.lab button[aria-pressed="true"] { background: #192f40; color: white; border-color: #192f40; }
+.lab :focus-visible { outline: 3px solid #fe6238; outline-offset: 2px; }
+
+.lab table {
+  width: 100%;
+  text-align: left;
+  font-size: .9em;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.lab th, .lab td {
+  padding: .55rem;
+  border-bottom: 1px solid #dce6e9;
+  text-align: left;
+}
+
+.lab th { background: #eef4f6; }
+.lab td:last-child { background: linear-gradient(to right, #a5ebd5 var(--load, 0%), transparent 0); }
+.lab p { color: inherit; font-size: .93em; margin: 0; }
+.lab div > p { margin-bottom: .5rem; }
+
+.lab [role="status"] {
+  padding: .75rem 1rem;
+  background: #fff3ec;
+  border-left: 4px solid #fe6238;
+  border-radius: .3rem;
+}
+
+.lab [role="status"].solved { background: #def9ef; border-color: #159771; }
+.lab summary { font-weight: 700; cursor: pointer; }
+.lab pre {
+  background: #192f40;
+  color: #d3fcee;
+  border-radius: .65rem;
+  padding: 1rem;
+  margin: .6rem 0 0;
+  font-size: .85em;
+  overflow-x: auto;
+}
